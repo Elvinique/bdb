@@ -40,31 +40,6 @@ export const HeroSection: React.FC = () => {
               <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.15rem] xl:text-[2.5rem] font-extrabold tracking-tight text-white leading-tight break-words max-w-full">
                 {config.candidateName}
               </h1>
-
-              {/* Prominently Placed, Optimized Slogan with Slow Beacon Blink Animation */}
-              <div className="pt-1 pb-1 max-w-full">
-                <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3 sm:p-3.5 pr-4 sm:pr-6 rounded-2xl bg-gradient-to-r from-stone-900/95 via-stone-850/90 to-stone-900/80 border border-emerald-500/40 shadow-2xl backdrop-blur-md animate-slow-glow max-w-full">
-                  <div className="relative flex items-center justify-center p-2.5 px-3.5 rounded-xl bg-gradient-to-b from-white via-white to-stone-100 shadow-md border border-white/60 shrink-0">
-                    <img
-                      src="/assets/images/lets-build-as-one.png"
-                      alt="Let's Build As One - Campaign Slogan"
-                      className="h-16 sm:h-20 md:h-22 w-auto object-contain animate-slow-blink drop-shadow-sm"
-                    />
-                  </div>
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                      <span>OFFICIAL CAMPAIGN MOTTO</span>
-                    </div>
-                    <p className="text-xl sm:text-2xl font-extrabold text-white font-serif tracking-tight mt-0.5">
-                      "Let's Build As One"
-                    </p>
-                    <p className="text-xs text-stone-300 max-w-sm mt-0.5">
-                      The united grassroots mandate for Khana & Gokana Federal Constituency 2027.
-                    </p>
-                  </div>
-                </div>
-              </div>
             </div>
 
             {/* Campaign Core Mission Description */}
@@ -164,9 +139,11 @@ export const HeroSection: React.FC = () => {
                 <img
                   src={viewMode === 'portrait' ? config.candidatePhotoUrl : (config.campaignPosterUrl || config.candidateSecondaryPhotoUrl)}
                   alt={`${config.candidateName} - Federal House Candidate`}
-                  className="w-full h-[460px] sm:h-[520px] object-cover object-top filter brightness-[0.98] contrast-[1.02] transition duration-500 group-hover:scale-[1.02]"
+                  className="w-full h-[460px] sm:h-[520px] object-cover object-top filter brightness-[0.98] contrast-[1.02] transition duration-500 group-hover:scale-[1.02] pointer-events-none select-none"
                   referrerPolicy="no-referrer"
                   loading="eager"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
                 />
 
                 {/* Subtle gradient vignette at the bottom for portrait mode */}
@@ -192,16 +169,7 @@ export const HeroSection: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2 pl-3 border-l border-stone-800 shrink-0">
-                      <div className="bg-white/95 p-1 px-1.5 rounded-lg shadow-sm border border-stone-200/80">
-                        <img
-                          src="/assets/images/lets-build-as-one.png"
-                          alt="Let's Build As One"
-                          className="h-8 sm:h-10 w-auto object-contain animate-slow-blink"
-                          title="Official Campaign Motto: Let's Build As One"
-                        />
-                      </div>
-                    </div>
+
                   </div>
                 </div>
               </div>

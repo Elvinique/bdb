@@ -13,6 +13,8 @@ export interface CampaignConfig {
   campaignEmail: string;
   campaignPhone: string;
   headquartersAddress: string;
+  candidateBio: string;
+  professionalBackground: string;
   candidatePhotoUrl: string;
   candidateSecondaryPhotoUrl: string;
   heroPhotoUrl: string;

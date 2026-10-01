@@ -208,13 +208,13 @@ invented:
 ``` yaml
 campaign:
   slogan: Let's build as one
-  candidate_bio: null
+  candidate_bio: "Buradum Baribefe Daniel is a dedicated Petroleum Engineer and certified HSE professional with a passion for operational excellence, community safety, and environmental sustainability. With extensive hands-on experience in the energy sector, he brings a unique blend of technical expertise and a steadfast commitment to the well-being of Khana/Gokana and its environment."
   manifesto: null
   official_email: null
   official_phone: null
-  office_address: null
+  office_address: "Port Harcourt, Rivers State, Nigeria"
   official_domain: null
-  official_social_links: null
+  official_social_links: "linkedin.com/in/buradum-daniel-271a4b230"
   official_candidate_photos: null
   approved_party_assets: null
 ```
@@ -428,10 +428,21 @@ Copyright - Required campaign disclaimer placeholder
 
 Route: `/about`
 
-Modules: - Hero portrait - Verified biography - Professional
-background - Education - Community/public service background - Candidate
-statement - Timeline - Gallery - CTA to vision - CTA to
-volunteer/support
+Modules: 
+- **Hero portrait**: (To be supplied via CMS)
+- **Verified biography**: Buradum Baribefe Daniel is a dedicated Petroleum Engineer and certified Health, Safety, and Environment (HSE) professional with a passion for operational excellence, community safety, and environmental sustainability. With extensive hands-on experience in the energy sector, he brings a unique blend of technical expertise and a steadfast commitment to the well-being of Khana/Gokana Federal Constituency and the environment.
+- **Professional background**: Daniel has built a robust career ensuring the safety, integrity, and efficiency of critical infrastructure. His professional journey includes leading complex engineering operations—such as smart jet pump installations for major oil wells—and overseeing rigorous quality assurance and non-destructive testing (NDT) inspections. Working with reputable firms like Blueveld Nigeria Ltd and Babuvef Resources Ltd, he has demonstrated exceptional leadership in environmental remediation, emission monitoring, and spill response, always prioritizing a zero-incident culture and strict regulatory compliance. His foundational experience with the Nigerian Petroleum Development Company (NPDC) further solidified his deep understanding of energy operations, well intervention, and project engineering.
+- **Education & Certifications**: Daniel holds a Bachelor of Technology (B.Tech) in Petroleum Engineering from Rivers State University. He is a globally certified professional in offshore safety (BOSIET/OPITO, CA-EBS, HUET), an NDT Level II Inspector, a certified Advanced Fire Safety Officer, and a trained Welding Inspector. His strong technical acumen is matched by his certified supervisory and leadership skills.
+- **Community/public service background**: As an advocate for environmental stewardship, Daniel’s academic research focused on innovative, low-cost environmental remediation techniques, specifically the treatment of offshore produced water using locally sourced, sustainable materials. His globally recognized certifications underscore his unwavering commitment to safeguarding human lives, communities, and natural resources.
+- **Candidate statement**: (To be managed via CMS)
+- **Timeline**: 
+  - **2016 – 2021**: B.Tech, Petroleum Engineering, Rivers State University
+  - **2020**: Well Completion & Workover Intern, NPDC
+  - **2021 – 2022**: HSE Lead / Field Technician, Babuvef Resources Ltd
+  - **2022 – Present**: Field Inspector / Technician, Blueveld Nigeria Ltd
+- **Gallery**: (To be managed via CMS)
+- **CTA to vision**: Link to `/vision`
+- **CTA to volunteer/support**: Link to `/volunteer` and `/support`
 
 Every factual field should be manageable through the CMS/dashboard.
 
@@ -443,11 +454,29 @@ Do not generate fictional milestones to fill visual space.
 
 Route: `/vision`
 
-Purpose: Present only campaign-approved priorities and commitments.
+Purpose: Present only campaign-approved priorities and commitments tailored to the candidate's expertise and the needs of Khana/Gokana.
 
-Each priority includes: - Title - Summary - Detailed context - Proposed
-legislative/advocacy approach - Expected community benefit - Related
-news/events - Optional downloadable policy document
+**Key Priorities:**
+
+1.  **Environmental Remediation and Sustainable Practices**
+    -   *Summary*: Advocating for comprehensive environmental cleanup and strict enforcement of safe operational practices by extractive industries in Khana/Gokana.
+    -   *Detailed context*: Drawing on his background as an HSE Lead and Petroleum Engineer specializing in produced water treatment, Daniel understands the severe environmental degradation in the region.
+    -   *Proposed legislative/advocacy approach*: Championing legislation that mandates rigorous emission monitoring, robust spill response capabilities, and mandatory ecological restoration projects funded by operating companies.
+    -   *Expected community benefit*: Restored agricultural lands, safer drinking water, and overall improved public health for the constituency.
+
+2.  **Infrastructure Integrity and Public Safety**
+    -   *Summary*: Ensuring that all public and industrial infrastructure projects in the constituency meet global safety and quality standards.
+    -   *Detailed context*: As a certified NDT Inspector and Quality Assurance professional, Daniel knows the risks of substandard infrastructure. 
+    -   *Proposed legislative/advocacy approach*: Advocating for increased federal oversight and funding to upgrade local infrastructure (roads, bridges, energy facilities) using stringent QA/QC standards and modern engineering practices.
+    -   *Expected community benefit*: Durable public infrastructure, reduced accidents, and a zero-incident culture in community development projects.
+
+3.  **Youth Technical Empowerment and Job Creation**
+    -   *Summary*: Equipping the youth of Khana/Gokana with high-demand technical skills to thrive in the modern energy and industrial sectors.
+    -   *Detailed context*: Recognizing the gap between local youth unemployment and the demand for skilled technicians in the region's industries.
+    -   *Proposed legislative/advocacy approach*: Sponsoring initiatives to establish local vocational training centers focused on advanced technical skills such as NDT (Non-Destructive Testing), welding inspection, HSE management, and safe rigging operations.
+    -   *Expected community benefit*: Direct pathways to lucrative employment for young people, reducing poverty and increasing local economic retention.
+
+*Each priority module in the CMS includes*: Title, Summary, Detailed context, Proposed legislative/advocacy approach, Expected community benefit, Related news/events, and Optional downloadable policy document.
 
 Avoid wording that guarantees outcomes outside a legislator's control.
 

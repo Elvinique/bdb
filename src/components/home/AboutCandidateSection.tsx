@@ -55,11 +55,13 @@ export const AboutCandidateSection: React.FC = () => {
           <div className="lg:col-span-5 space-y-6">
             <div className="relative rounded-2xl overflow-hidden shadow-lg border border-stone-200 bg-white">
               <img
-                src={config.candidatePhotoUrl}
+                src={config.candidateSecondaryPhotoUrl}
                 alt={config.candidateName}
-                className="w-full h-[440px] object-cover object-top"
+                className="w-full h-auto object-contain rounded-t-2xl pointer-events-none select-none"
                 loading="lazy"
                 referrerPolicy="no-referrer"
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
               />
               <div className="p-6 bg-white space-y-3">
                 <div className="flex items-center justify-between">
@@ -72,8 +74,8 @@ export const AboutCandidateSection: React.FC = () => {
                   {config.constituencyName} • {config.stateName}
                 </p>
                 <div className="pt-3 border-t border-stone-100 flex flex-wrap gap-2 text-xs text-stone-600">
-                  <span className="px-2.5 py-1 bg-stone-100 rounded-full font-medium">Professional Engineer (COREN)</span>
-                  <span className="px-2.5 py-1 bg-stone-100 rounded-full font-medium">Infrastructure Specialist</span>
+                  <span className="px-2.5 py-1 bg-stone-100 rounded-full font-medium">Petroleum Engineer</span>
+                  <span className="px-2.5 py-1 bg-stone-100 rounded-full font-medium">HSE Specialist</span>
                   <span className="px-2.5 py-1 bg-stone-100 rounded-full font-medium">Grassroots Youth Mentor</span>
                 </div>
               </div>
@@ -110,11 +112,11 @@ export const AboutCandidateSection: React.FC = () => {
           <div className="lg:col-span-7 space-y-6 text-stone-700">
             <div className="space-y-4 text-base leading-relaxed">
               <p>
-                Born and raised with deep generational ties to the Ogoni homeland, <strong>{config.candidateName}</strong> understands the aspirations, resilience, and daily burdens of our people firsthand. An accomplished engineer and visionary administrator, his career has been anchored in solving structural problems with technical excellence and genuine grassroots empathy.
+                {config.candidateBio}
               </p>
 
               <p>
-                Over the past decade and a half, Engr. Daniel has delivered impactful engineering, energy, and developmental initiatives across the Niger Delta. His consistent support for educational scholarships, artisan training workshops, clean drinking water access, and community peace initiatives across Khana and Gokana has established him as a trusted unifier and the authentic beacon of hope for 2027.
+                {config.professionalBackground}
               </p>
             </div>
 
@@ -126,7 +128,7 @@ export const AboutCandidateSection: React.FC = () => {
                 </div>
                 <h5 className="font-bold text-stone-900 text-sm">Engineering Qualifications</h5>
                 <p className="text-xs text-stone-500 leading-relaxed">
-                  Degree in Engineering, licensed with COREN and the Nigerian Society of Engineers (NSE), with advanced certifications in infrastructure management.
+                  B.Tech in Petroleum Engineering, with globally recognized certifications in offshore safety (BOSIET, CA-EBS, HUET) and NDT Level II inspection.
                 </p>
               </div>
 

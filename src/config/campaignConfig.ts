@@ -25,9 +25,11 @@ export const PLACEHOLDER_CONFIG: CampaignConfig = {
   campaignEmail: '[CAMPAIGN EMAIL]',
   campaignPhone: '[CAMPAIGN PHONE]',
   headquartersAddress: 'Plot [NUMBER], Campaign HQ Road, [COMMUNITY], [LGA], [STATE]',
-  candidatePhotoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
-  candidateSecondaryPhotoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80',
-  heroPhotoUrl: 'https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&w=1400&q=80',
+  candidateBio: '[CANDIDATE BIO PLACEHOLDER]',
+  professionalBackground: '[CANDIDATE PROFESSIONAL BACKGROUND PLACEHOLDER]',
+  candidatePhotoUrl: '/assets/images/candidate-portrait.jpg',
+  candidateSecondaryPhotoUrl: '/assets/images/candidate-secondary-portrait.jpg',
+  heroPhotoUrl: '/assets/images/nigerian-youth-unity.jpg',
   communityPhotoUrl: '/assets/images/bori-youth-empowerment-workshop.jpg',
   socialLinks: {
     facebook: 'https://facebook.com/campaign',
@@ -71,12 +73,14 @@ export const SAMPLE_CANDIDATE_CONFIG: CampaignConfig = {
   campaignSlogan: "Let's Build As One",
   subSlogan: 'The Beacon of Hope 2027 • Service • Competence • Grassroots Development',
   electionYear: '2027',
-  campaignEmail: 'contact@buradumforhouse.ng',
-  campaignPhone: '+234 (0) 803 890 2027',
-  headquartersAddress: 'Constituency Campaign Secretariat, Bori-Ogoni, Khana LGA, Rivers State, Nigeria',
-  candidatePhotoUrl: '/assets/images/official-poster.png',
-  candidateSecondaryPhotoUrl: '/assets/images/official-poster.png',
-  heroPhotoUrl: 'https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&w=1400&q=80',
+  campaignEmail: '[CAMPAIGN EMAIL]',
+  campaignPhone: '[CAMPAIGN PHONE]',
+  headquartersAddress: 'Port Harcourt, Rivers State, Nigeria',
+  candidateBio: 'Buradum Baribefe Daniel is a dedicated Petroleum Engineer and certified Health, Safety, and Environment (HSE) professional with a passion for operational excellence, community safety, and environmental sustainability. With extensive hands-on experience in the energy sector, he brings a unique blend of technical expertise and a steadfast commitment to the well-being of Khana/Gokana Federal Constituency and the environment.',
+  professionalBackground: 'Daniel has built a robust career ensuring the safety, integrity, and efficiency of critical infrastructure. His professional journey includes leading complex engineering operations—such as smart jet pump installations for major oil wells—and overseeing rigorous quality assurance and non-destructive testing (NDT) inspections. Working with reputable firms like Blueveld Nigeria Ltd and Babuvef Resources Ltd, he has demonstrated exceptional leadership in environmental remediation, emission monitoring, and spill response, always prioritizing a zero-incident culture and strict regulatory compliance. His foundational experience with the Nigerian Petroleum Development Company (NPDC) further solidified his deep understanding of energy operations, well intervention, and project engineering.',
+  candidatePhotoUrl: '/assets/images/candidate-portrait.jpg',
+  candidateSecondaryPhotoUrl: '/assets/images/candidate-secondary-portrait.jpg',
+  heroPhotoUrl: '/assets/images/nigerian-youth-unity.jpg',
   communityPhotoUrl: '/assets/images/bori-youth-empowerment-workshop.jpg',
   socialLinks: {
     facebook: 'https://facebook.com/buradumdaniel',
@@ -140,177 +144,92 @@ export const CAMPAIGN_PRINCIPLES: CampaignPrinciple[] = [
 
 export const LEGISLATIVE_PRIORITIES: LegislativePriority[] = [
   {
-    id: 'education',
-    title: 'Education & Skills Development',
-    shortDescription: 'Modernizing primary & secondary learning environments, teacher incentives, and digital literacy labs.',
-    detailedDescription: 'Every child in our federal constituency deserves access to inspiring schools, well-equipped science and tech classrooms, and committed teachers. We will advocate for targeted federal intervention funds and public-private partnerships.',
-    iconName: 'GraduationCap',
-    challenge: 'Public schools across our wards struggle with overstretched classrooms, limited digital tools, and insufficient learning aids for teachers.',
-    approach: 'Sponsor motions for targeted Universal Basic Education (UBEC) special interventions while launching a Constituency Digital Skills Hub.',
-    impact: 'Equipping 8,000+ public school students with modern STEM curriculum and refurbished classroom environments across all wards.',
+    id: 'environment',
+    title: 'Environmental Remediation & Sustainability',
+    shortDescription: 'Advocating for comprehensive environmental cleanup and strict enforcement of safe operational practices.',
+    detailedDescription: 'Drawing on his background as an HSE Lead and Petroleum Engineer specializing in produced water treatment, Daniel understands the severe environmental degradation in the region. He will advocate for comprehensive cleanup and robust environmental policies.',
+    iconName: 'Leaf',
+    challenge: 'Severe environmental degradation and inadequate safe operational practices by extractive industries in Khana/Gokana.',
+    approach: 'Championing legislation that mandates rigorous emission monitoring, robust spill response capabilities, and mandatory ecological restoration projects.',
+    impact: 'Restored agricultural lands, safer drinking water, and overall improved public health for the constituency.',
     keyInitiatives: [
-      'Constituency Digital Literacy and Coding Centers',
-      'Annual Teacher Excellence Awards & Training Subsidies',
-      'Tertiary Scholarship Fund for vulnerable and gifted students',
-      'School Renovation and Solar Lighting Partnership'
+      'Strict Emission Monitoring Mandates',
+      'Mandatory Ecological Restoration Projects',
+      'Community Health and Safety Awareness',
+      'Sustainable Water Treatment Initiatives'
     ],
-    legislativeFocus: 'Co-sponsoring the National Education Infrastructure Modernization Bill and UBEC direct-grant oversight.'
-  },
-  {
-    id: 'youth-employment',
-    title: 'Youth & Sustainable Employment',
-    shortDescription: 'Fostering tech pathways, entrepreneurship micro-funds, and vocational apprenticeship programs.',
-    detailedDescription: 'Our young people are our greatest strength. We will build practical pipelines that connect talented youths with vocational certifications, tech remote jobs, creative enterprise funding, and trade incubators.',
-    iconName: 'Briefcase',
-    challenge: 'High youth underemployment persists despite great natural talent, due to lack of seed capital, formal apprenticeships, and digital infrastructure.',
-    approach: 'Establish an active Constituency Enterprise Desk connecting youths to Bank of Industry loans, SMEDAN schemes, and tech work incubators.',
-    impact: 'Directly catalyzing 2,500+ viable youth micro-enterprises and technical apprenticeships over the 4-year legislative term.',
-    keyInitiatives: [
-      'Constituency Innovation & Tech Workspace (Free High-Speed Access)',
-      'Artisan Tools & Equipment Grant Program',
-      'Annual Youth Job & Apprenticeship Expo with Rivers State & Niger Delta industry leaders',
-      'Creative Arts & Digital Media Mentorship Series'
-    ],
-    legislativeFocus: 'Legislative advocacy for startup tax incentives and credit access for first-time young business founders.'
-  },
-  {
-    id: 'healthcare',
-    title: 'Accessible Primary Healthcare',
-    shortDescription: 'Upgrading Primary Health Centres, 24/7 solar backup, maternal health kits, and emergency readiness.',
-    detailedDescription: 'Healthcare must be reachable within walking distance of every neighborhood. We will fight for federal matching funds to rehabilitate primary healthcare centres (PHCs) so mothers, infants, and seniors get dignified care.',
-    iconName: 'HeartPulse',
-    challenge: 'Many local clinics lack uninterrupted electricity, essential generic drugs, and regular maternal healthcare screening apparatus.',
-    approach: 'Leverage constituency intervention funding to install solar power in PHCs and sponsor quarterly free medical outreaches.',
-    impact: 'Continuous 24-hour operation for at least 6 key Primary Health Centres and subsidized medicines for 15,000+ vulnerable residents.',
-    keyInitiatives: [
-      'Solar-for-Clinics Emergency Power Initiative',
-      'Free Quarterly Maternal & Elderly Comprehensive Health Outreach',
-      'Community Health Insurance Enrollment Subsidies',
-      'First-Aid and Community EMT Volunteer Training'
-    ],
-    legislativeFocus: 'Advocacy on the implementation of the National Health Act (1% Consolidated Revenue Fund for Basic Healthcare).'
+    legislativeFocus: 'Sponsoring bills for rigorous environmental oversight and funding for ecological restoration.'
   },
   {
     id: 'infrastructure',
-    title: 'Essential Infrastructure & Drainage',
-    shortDescription: 'Advocating for critical road repairs, flood control drainages, streetlights, and potable water stations.',
-    detailedDescription: 'Flooding and broken arterial connections cripple commerce and endanger lives. Our legislative team will interface directly with the Federal Ministry of Works, FERMA, and Ecological Fund Office to prioritize our constituency.',
-    iconName: 'Building2',
-    challenge: 'Key interconnecting feeder roads suffer erosion, and inadequate drainage networks cause perennial seasonal flash floods in commercial zones.',
-    approach: 'Rigorous budgetary lobbying during annual federal appropriation to ensure FERMA and Ecological Fund allocations target constituency hotspots.',
-    impact: 'Systematic unclogging and lining of major drainage corridors, installation of solar street lighting along trade avenues.',
+    title: 'Infrastructure Integrity & Public Safety',
+    shortDescription: 'Ensuring public and industrial projects meet global safety and quality standards.',
+    detailedDescription: 'As a certified NDT Inspector and Quality Assurance professional, Daniel knows the risks of substandard infrastructure. He will ensure that all public and industrial infrastructure projects in the constituency meet global safety and quality standards.',
+    iconName: 'ShieldCheck',
+    challenge: 'Substandard infrastructure leading to reduced safety and frequent breakdowns of critical roads and facilities.',
+    approach: 'Advocating for increased federal oversight and funding to upgrade local infrastructure using stringent QA/QC standards and modern engineering practices.',
+    impact: 'Durable public infrastructure, reduced accidents, and a zero-incident culture in community development projects.',
     keyInitiatives: [
-      'Priority Feeder Road Rehabilitation Advocacy',
-      'Solar Street Lighting for Market Centers & Dark Alleys',
-      'Community Borehole & Clean Water Resiliency Project',
-      'Flooding & Ecological Disaster Rapid Advocacy Cell'
+      'Stringent QA/QC Standards for Public Works',
+      'Federal Oversight of Energy Facilities',
+      'Upgrading Local Feeder Roads and Bridges',
+      'Zero-Incident Community Infrastructure Safety Program'
     ],
-    legislativeFocus: 'Proactive participation in House Committee on Works, Environment, and Public Petitions.'
+    legislativeFocus: 'Advocating for increased funding and strict quality assurance in federal infrastructure budgets.'
   },
   {
-    id: 'economy',
-    title: 'Agriculture, Commerce & Local Markets',
-    shortDescription: 'Providing credit linkages, modern market storage, trade associations advocacy, and cooperative development.',
-    detailedDescription: 'Traders, market women, artisans, and peri-urban farmers are the economic backbone of our constituency. We will facilitate low-interest cooperative loan linkages and protect small businesses from arbitrary multiple taxation.',
-    iconName: 'TrendingUp',
-    challenge: 'Market traders face exorbitant uncoordinated fees, lack of cold-chain or secure dry storage, and high micro-finance interest rates.',
-    approach: 'Partner with registered trade associations to establish a zero-interest Revolving Cooperative Fund and advocate against multi-taxation.',
-    impact: 'Empowering 3,000+ market men, women, and cooperative members with financial inclusion and market shelter upgrades.',
+    id: 'youth-empowerment',
+    title: 'Youth Technical Empowerment',
+    shortDescription: 'Equipping the youth with high-demand technical skills to thrive in modern industries.',
+    detailedDescription: "Recognizing the gap between local youth unemployment and the demand for skilled technicians in the region's industries, Daniel will sponsor initiatives to establish local vocational training centers focused on advanced technical skills.",
+    iconName: 'Wrench',
+    challenge: "High youth unemployment despite a growing demand for skilled technicians in the region's industrial sectors.",
+    approach: 'Sponsoring initiatives to establish local vocational training centers focused on advanced technical skills such as NDT, welding inspection, and safe rigging operations.',
+    impact: 'Direct pathways to lucrative employment for young people, reducing poverty and increasing local economic retention.',
     keyInitiatives: [
-      'Market Women Cooperative Seed Capital Grants',
-      'Advocacy Against Multiple Regulatory Levies on MSMEs',
-      'Sanitary Facilities & Waste Disposal Upgrades in Markets',
-      'Digital Bookkeeping and Tax Advisory Clinics for Traders'
+      'Vocational Training Centers for NDT & Welding',
+      'HSE Management Certification Programs',
+      'Apprenticeships with Local Extractive Companies',
+      'Youth Entrepreneurship & Technical Skill Grants'
     ],
-    legislativeFocus: 'Motions calling for streamlined federal regulatory enforcement by SMEDAN, NAFDAC, and SON for micro-producers.'
-  },
-  {
-    id: 'women',
-    title: 'Women & Inclusive Development',
-    shortDescription: 'Expanding women economic leadership, legal defense for survivors of gender violence, and childcare options.',
-    detailedDescription: 'When women thrive, families and communities flourish. We will champion policies and community projects that protect women rights, grant access to credit, and support mothers who balance enterprise and caregiving.',
-    iconName: 'Users',
-    challenge: 'Female entrepreneurs face greater obstacles in collateral requirements, and community safety networks for vulnerable women are underfunded.',
-    approach: 'Establish a dedicated Women Development & Enterprise Bureau within our Constituency Office.',
-    impact: 'Support 1,200 women-led households with vocational training, seed equipment (sewing, catering, craft), and legal counsel aid.',
-    keyInitiatives: [
-      'The SheLeads Constituency Micro-Enterprise Grants',
-      'Free Legal Support Clinic for Domestic Vulnerabilities',
-      'Maternal Nutrition & Early Childhood Care Kits',
-      'Widows Support & Sustainable Livelihood Program'
-    ],
-    legislativeFocus: 'Passage and enforcement of inclusive economic empowerment frameworks and gender equity legislation.'
-  },
-  {
-    id: 'security',
-    title: 'Community Safety & Civic Resilience',
-    shortDescription: 'Strengthening community policing partnerships, youth peace clubs, and emergency response desks.',
-    detailedDescription: 'Sustainable development requires a peaceful, orderly environment. We will bridge communication between local vigilante groups, conventional security agencies, traditional rulers, and youth leadership.',
-    iconName: 'ShieldAlert',
-    challenge: 'Isolated pockets of street cultism, petty crimes, and delayed police response times create neighborhood anxiety.',
-    approach: 'Facilitate quarterly Community Peace & Security Roundtables and fund neighborhood solar surveillance/lighting for hotspot alleys.',
-    impact: 'Strengthened trust between residents and security agencies, reduced delinquency through constructive sports and trade diversion.',
-    keyInitiatives: [
-      'Constituency Peace & Community Policing Roundtables',
-      'Neighbourhood Watch Equipment & Reflective Gear Support',
-      'Anti-Substance Abuse Youth Campaigns in Schools',
-      'Constituency Emergency Hotline & Distress Advisory'
-    ],
-    legislativeFocus: 'Advocacy for the constitutional reform of policing structures and decentralized security funding.'
-  },
-  {
-    id: 'representation',
-    title: 'Effective & Transparent Representation',
-    shortDescription: 'Bi-annual Town Hall assemblies, open physical constituency offices, and digital feedback pipelines.',
-    detailedDescription: 'You will never have to search for your lawmaker after election day. We are establishing an open-door Constituency Headquarters, manned by qualified community caseworkers, with open public account sessions every six months.',
-    iconName: 'Landmark',
-    challenge: 'Citizens historically feel disconnected from their representatives once elections conclude, with no clear channel to submit petitions.',
-    approach: 'Maintain fully operational walk-in constituency offices in each major district with an online constituent tracking portal.',
-    impact: 'Guaranteed 72-hour turnaround on constituent inquiries and direct citizen input into federal bills and public petitions.',
-    keyInitiatives: [
-      'Bi-Annual Public Constituency Report & Open Town Hall',
-      'Constituency Caseworkers in Every LGA',
-      'Constituent Petition Submission & National Assembly Follow-up',
-      'Youth Legislative Fellowship & Policy Internships'
-    ],
-    legislativeFocus: 'Open legislative calendar, public declaration of constituency project execution, and sponsored public interest petitions.'
+    legislativeFocus: 'Legislating support for technical and vocational education and training (TVET) centers in the constituency.'
   }
 ];
 
 export const CANDIDATE_MILESTONES: MilestoneItem[] = [
   {
-    year: '2010',
-    title: 'Academic Engineering Foundations & Leadership',
-    role: 'Engineering Graduate & Youth Welfare Advocate',
-    description: 'Earned degree in Engineering with high honours. Spearheaded campus technical societies, student welfare advocacy, and community youth literacy outreaches.',
+    year: '2021',
+    title: 'Academic Engineering Foundations',
+    role: 'B.Tech, Petroleum Engineering',
+    description: 'Earned degree in Petroleum Engineering from Rivers State University. Academic research focused on innovative, low-cost environmental remediation techniques.',
     category: 'education'
   },
   {
-    year: '2016',
-    title: 'Professional Engineering & Project Leadership',
-    role: 'Registered Engineer (COREN) & Managing Executive',
-    description: 'Directed critical infrastructure, power, and civil engineering projects across the Niger Delta. Championed indigenous technical capacity and youth trade apprenticeships.',
+    year: '2020',
+    title: 'Well Completion & Workover',
+    role: 'Well Completion Intern, NPDC',
+    description: 'Supported temporary abandonment programs (AKPO 114 & AKPO 127) and assisted in well intervention, choke changes, drilling, and completion engineering.',
     category: 'career'
   },
   {
-    year: '2020',
-    title: 'Khana & Gokana Community Relief & Health Action',
-    role: 'Founder, Grassroots Community Support Initiative',
-    description: 'Organized clean water relief, educational supplies, and emergency medical kits to over 10,000 households across Khana and Gokana wards.',
-    category: 'community'
+    year: '2022',
+    title: 'Environmental & Health Leadership',
+    role: 'HSE Lead / Field Technician, Babuvef Resources Ltd',
+    description: 'Supervised clean-up and remediation operations at oil wells and flow stations. Managed incident reporting, spill control, and staff safety training.',
+    category: 'career'
   },
   {
-    year: '2024',
-    title: 'Public Policy, Environmental & Infrastructure Advocacy',
-    role: 'Technical & Infrastructure Development Advisor',
-    description: 'Collaborated with grassroots groups on ecological remediation, rural electrification, and agricultural access road planning across Rivers State.',
-    category: 'public_service'
+    year: 'Present',
+    title: 'Quality Assurance & Inspection',
+    role: 'Field Inspector / Technician, Blueveld Nigeria Ltd',
+    description: 'Led smart jet pump installations for major oil wells. Performed rigorous NDT inspections, tank system testing, and cleaning operations.',
+    category: 'career'
   },
   {
-    year: '2026',
+    year: '2027',
     title: 'Nomination for Federal House of Representatives',
     role: 'NNPP Candidate (Khana/Gokana Federal Constituency)',
-    description: 'Stepped forward under the banner "Let\'s Build As One" (The Beacon of Hope 2027), uniting traditional leaders, youth organizations, farmers, and artisans.',
+    description: 'Stepped forward under the banner "Let\'s Build As One", offering a technical, structured, and accountable approach to public representation.',
     category: 'politics'
   }
 ];
@@ -402,7 +321,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
       'Through partnerships with local tech enterprises and accredited vocational institutes, our office will sponsor accredited certifications in software engineering, solar system installation, modern fashion production, and automotive diagnostic tech.',
       'The blueprint will be presented in detail at the upcoming Youth & Tech Innovators Roundtable.'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/nigerian-youth-unity.jpg',
     author: 'Policy & Research Directorate'
   },
   {
@@ -419,7 +338,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
       'Orientation and training workshops for polling unit captains and community liaisons will commence in the coming weeks, adhering to peaceful, respectful, and civic-minded voter engagement principles.',
       'We welcome every citizen who believes in responsible representation to join our growing movement today.'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/nigerian-community-hands.jpg',
     author: 'Grassroots Mobilization Directorate'
   },
   {
@@ -451,7 +370,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
       'The market leaders pointed to high interest rates charged by informal moneylenders and the lack of clean potable water in major trade stalls as immediate challenges.',
       '[CANDIDATE NAME] committed to prioritizing zero-interest cooperative rotating funds and market facility rehabilitation as central components of the campaign manifesto.'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/official-poster.png',
     author: 'Women & Family Mobilization Team'
   },
   {
@@ -468,7 +387,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
       '"Accountability is not a slogan we save for after elections; it must govern how we conduct our campaign from day one," [CANDIDATE NAME] stated during the press briefing.',
       'The campaign continues to operate strictly within electoral guidelines and ethical standards.'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/nigerian-community-hands.jpg',
     author: 'Finance & Compliance Committee'
   }
 ];
@@ -489,7 +408,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     category: 'Youth',
     location: 'Innovation Hub, [LGA]',
     date: 'February 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/nigerian-youth-unity.jpg',
     caption: 'Discussing digital economy legislation, remote work infrastructure, and seed grants.'
   },
   {
@@ -498,7 +417,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     category: 'Women',
     location: 'Central Market Pavilion',
     date: 'January 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/nigerian-youth-unity.jpg',
     caption: 'Listening to concerns regarding microcredit bottlenecks and market sanitary facilities.'
   },
   {
@@ -507,7 +426,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     category: 'Outreach',
     location: 'Ward 4 Residential District',
     date: 'January 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/nigerian-community-hands.jpg',
     caption: 'Volunteer organizers sharing the campaign legislative manifesto with families.'
   },
   {
@@ -525,7 +444,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     category: 'Events',
     location: 'Civic Auditorium',
     date: 'December 2025',
-    imageUrl: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/assets/images/nigerian-house-of-reps.jpg',
     caption: 'An unscripted open microphone session answering tough citizen questions.'
   }
 ];
