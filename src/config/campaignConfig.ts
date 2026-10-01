@@ -450,236 +450,51 @@ export const GALLERY_ITEMS: GalleryItem[] = [
 ];
 
 export const INITIAL_TRANSPARENCY_DATA: TransparencyData = {
-  totalContributionsAmount: 48500000, // ₦48.5M baseline campaign contributions
-  supporterCount: 4280,
-  eventsCompleted: 24,
-  activeVolunteers: 1240,
+  totalContributionsAmount: 0,
+  supporterCount: 0,
+  eventsCompleted: 0,
+  activeVolunteers: 0,
   resourceAllocation: [
     {
       category: 'Community Town Halls & Field Engagement',
       percentage: 35,
-      amount: 16975000,
+      amount: 0,
       description: 'Ward townhalls, public listening sessions, sound & venue logistics, grassroots meetings.',
       color: '#047857' // emerald-700
     },
     {
       category: 'Civic Education & Voter Sensitization',
       percentage: 25,
-      amount: 12125000,
+      amount: 0,
       description: 'Community flyers, audio-visual translations, radio public announcements, grassroots policy guides.',
       color: '#0284c7' // sky-600
     },
     {
       category: 'Constituency Ward Office Operations',
       percentage: 20,
-      amount: 9700000,
+      amount: 0,
       description: 'Community listening desk rent, staff stipends, communication devices, outreach volunteers support.',
       color: '#d97706' // amber-600
     },
     {
       category: 'Digital Transparency & Media Directorate',
       percentage: 12,
-      amount: 5820000,
+      amount: 0,
       description: 'Website maintenance, live streaming equipment, video documentary production, cyber-defense.',
       color: '#7c3aed' // purple-600
     },
     {
       category: 'Statutory Compliance & Independent Auditing',
       percentage: 8,
-      amount: 3880000,
+      amount: 0,
       description: 'Certified financial accounting, legal filings with INEC, independent transparency audits.',
       color: '#475569' // slate-600
     }
   ]
 };
 
-export const INITIAL_DONATIONS: DonationRecord[] = [
-  {
-    id: 'DON-9481',
-    donorName: 'Dr. Kelechi Nwankwo',
-    email: 'k.nwankwo@example.com',
-    phone: '+234 802 334 5566',
-    amount: 50000,
-    frequency: 'one-time',
-    lga: '[PRIMARY LGA]',
-    state: '[STATE]',
-    paymentMethod: 'Bank Transfer',
-    reference: 'REF-TX-883921',
-    date: '2026-03-08',
-    status: 'Verified'
-  },
-  {
-    id: 'DON-9482',
-    donorName: 'Hajia Fatima Garba',
-    email: 'fatima.g@example.com',
-    phone: '+234 803 111 2233',
-    amount: 100000,
-    frequency: 'one-time',
-    lga: '[SECONDARY LGA]',
-    state: '[STATE]',
-    paymentMethod: 'Debit Card',
-    reference: 'REF-TX-883922',
-    date: '2026-03-08',
-    status: 'Verified'
-  },
-  {
-    id: 'DON-9483',
-    donorName: 'Tunde Bakare',
-    email: 'tunde.b@example.com',
-    phone: '+234 809 777 8899',
-    amount: 10000,
-    frequency: 'monthly',
-    lga: '[PRIMARY LGA]',
-    state: '[STATE]',
-    paymentMethod: 'USSD',
-    reference: 'REF-TX-883923',
-    date: '2026-03-07',
-    status: 'Verified'
-  },
-  {
-    id: 'DON-9484',
-    donorName: 'Mrs. Chinwe Ebere',
-    email: 'chinwe.e@example.com',
-    phone: '+234 814 445 5566',
-    amount: 25000,
-    frequency: 'one-time',
-    lga: '[PRIMARY LGA]',
-    state: '[STATE]',
-    paymentMethod: 'Bank Transfer',
-    reference: 'REF-TX-883924',
-    date: '2026-03-06',
-    status: 'Verified'
-  },
-  {
-    id: 'DON-9485',
-    donorName: 'Youth For Good Governance Club',
-    email: 'info@youthgov.ng',
-    phone: '+234 805 998 8776',
-    amount: 50000,
-    frequency: 'one-time',
-    lga: '[SECONDARY LGA]',
-    state: '[STATE]',
-    paymentMethod: 'Debit Card',
-    reference: 'REF-TX-883925',
-    date: '2026-03-05',
-    status: 'Verified'
-  }
-];
+export const INITIAL_DONATIONS: DonationRecord[] = [];
 
-export const INITIAL_VOLUNTEERS: VolunteerRecord[] = [
-  {
-    id: 'VOL-101',
-    fullName: 'Emeka Joshua Okafor',
-    email: 'emeka.j@example.com',
-    phone: '+234 803 123 4567',
-    lga: '[PRIMARY LGA]',
-    ward: 'Ward 03 (Central)',
-    community: 'Oregun Junction',
-    areas: ['Community mobilisation', 'Event support'],
-    dateJoined: '2026-03-07',
-    status: 'Active'
-  },
-  {
-    id: 'VOL-102',
-    fullName: 'Aisha Lawal',
-    email: 'aisha.lawal@example.com',
-    phone: '+234 806 234 5678',
-    lga: '[SECONDARY LGA]',
-    ward: 'Ward 07',
-    community: 'Alade Market Area',
-    areas: ['Digital media', 'Social media'],
-    dateJoined: '2026-03-06',
-    status: 'Active'
-  },
-  {
-    id: 'VOL-103',
-    fullName: 'Segun Adebayo',
-    email: 's.adebayo@example.com',
-    phone: '+234 812 345 6789',
-    lga: '[PRIMARY LGA]',
-    ward: 'Ward 02',
-    community: 'Alausa Phase 2',
-    areas: ['Technology', 'Research'],
-    dateJoined: '2026-03-05',
-    status: 'Active'
-  },
-  {
-    id: 'VOL-104',
-    fullName: 'Blessing Udoh',
-    email: 'blessing.u@example.com',
-    phone: '+234 818 765 4321',
-    lga: '[PRIMARY LGA]',
-    ward: 'Ward 05',
-    community: 'GRA Extension',
-    areas: ['Photography / Video', 'Communications'],
-    dateJoined: '2026-03-04',
-    status: 'Contacted'
-  },
-  {
-    id: 'VOL-105',
-    fullName: 'Ibrahim Danjuma',
-    email: 'i.danjuma@example.com',
-    phone: '+234 802 888 9900',
-    lga: '[SECONDARY LGA]',
-    ward: 'Ward 09',
-    community: 'Artisan Village',
-    areas: ['Community mobilisation', 'Fundraising'],
-    dateJoined: '2026-03-03',
-    status: 'Active'
-  }
-];
+export const INITIAL_VOLUNTEERS: VolunteerRecord[] = [];
 
-export const INITIAL_FEEDBACK: CommunityFeedbackRecord[] = [
-  {
-    id: 'CFB-201',
-    fullName: 'Barine Dornu',
-    email: 'barine.d@example.com',
-    phone: '+234 803 765 4321',
-    lga: '[PRIMARY LGA]',
-    ward: 'Ward 04',
-    community: 'Bori Main Town Axis',
-    topic: 'Roads & Infrastructure',
-    message: 'The collector drainage behind our community road is completely silted. When the rainy season starts in May, over 40 shops get flooded. We need urgent federal ecological intervention.',
-    dateSubmitted: '2026-03-08',
-    status: 'Logged for Manifesto'
-  },
-  {
-    id: 'CFB-202',
-    fullName: 'Grace Chukwuma',
-    email: 'grace.c@example.com',
-    phone: '+234 813 999 8877',
-    lga: '[SECONDARY LGA]',
-    ward: 'Ward 01',
-    community: 'Model Primary School Zone',
-    topic: 'Education',
-    message: 'Our public secondary school currently has over 85 students squeezed in a single classroom with only 25 usable desks. Please push for UBEC classroom renovation.',
-    dateSubmitted: '2026-03-07',
-    status: 'Reviewed'
-  },
-  {
-    id: 'CFB-203',
-    fullName: 'Mustapha Bello',
-    email: 'm.bello@example.com',
-    phone: '+234 809 112 2334',
-    lga: '[PRIMARY LGA]',
-    ward: 'Ward 06',
-    community: 'Commercial Axis',
-    topic: 'Small Business',
-    message: 'Multiple task forces harass small shop owners with arbitrary sanitation and radio levies daily. We need a bill that harmonizes local business taxation.',
-    dateSubmitted: '2026-03-06',
-    status: 'Logged for Manifesto'
-  },
-  {
-    id: 'CFB-204',
-    fullName: 'Janet Ogundipe',
-    email: 'janet.o@example.com',
-    phone: '+234 802 555 4433',
-    lga: '[PRIMARY LGA]',
-    ward: 'Ward 02',
-    community: 'General Hospital Road',
-    topic: 'Healthcare',
-    message: 'The local primary health centre lacks round-the-clock solar power. At night, nurses struggle with phone torches during emergency deliveries.',
-    dateSubmitted: '2026-03-05',
-    status: 'Reviewed'
-  }
-];
+export const INITIAL_FEEDBACK: CommunityFeedbackRecord[] = [];
