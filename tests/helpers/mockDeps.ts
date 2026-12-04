@@ -4,26 +4,20 @@ import http from 'http';
 import type { AuthProvider, AuthTokenResult } from '../../server/auth';
 import { createApp } from '../../server/app';
 import type { ServerConfig } from '../../server/env';
-import type { FlutterwaveGateway, FlutterwaveVerifyResponseData } from '../../server/flutterwave';
 import type { GeminiChatService } from '../../server/gemini';
 import {
   StoreError,
   type CampaignStore,
-  type CreateDonationInput,
   type ProfileWithRoles,
-  type UpdateDonationVerificationInput,
 } from '../../server/store';
 import type {
   AdminRole,
   ArticleDbRecord,
   AuditLogDbRecord,
-  AuthoritativeFundraisingConfig,
   ContactMessageDbRecord,
-  DonationDbRecord,
   EventDbRecord,
   EventRegistrationDbRecord,
   FeedbackDbRecord,
-  PaymentStatus,
   TransparencyTotals,
   VolunteerDbRecord,
 } from '../../server/types';
@@ -39,13 +33,6 @@ export function createTestConfig(overrides: Partial<ServerConfig> = {}): ServerC
     supabaseUrl: 'https://test-project.supabase.co',
     supabaseAnonKey: 'test-anon-key',
     supabaseServiceRoleKey: 'test-service-role-key',
-    paymentEnvironment: 'test',
-    testFundraisingEnabled: true,
-    liveFundraisingEnabled: false,
-    paymentProvider: 'flutterwave',
-    flwPublicKey: 'FLWPUBK_TEST-123456',
-    flwSecretKey: 'FLWSECK_TEST-123456',
-    flwWebhookHash: 'test-webhook-secret-hash',
     geminiApiKey: '',
     geminiModel: 'gemini-2.5-flash',
     appUrl: 'http://localhost:3000',
@@ -59,7 +46,6 @@ export class InMemoryCampaignStore implements CampaignStore {
   public config: ServerConfig;
 
   public profiles: ProfileWithRoles[] = [];
-  public donations: DonationDbRecord[] = [];
   public volunteers: VolunteerDbRecord[] = [];
   public feedback: FeedbackDbRecord[] = [];
   public events: EventDbRecord[] = [
@@ -83,7 +69,6 @@ export class InMemoryCampaignStore implements CampaignStore {
   public articles: ArticleDbRecord[] = [];
   public contactMessages: ContactMessageDbRecord[] = [];
   public newsletterEmails = new Set<string>();
-  public webhookKeys = new Set<string>();
   public auditLogs: AuditLogDbRecord[] = [];
   public candidateProfile: Record<string, unknown> | null = {
     id: 'cand-1',
@@ -92,13 +77,6 @@ export class InMemoryCampaignStore implements CampaignStore {
     state_name: 'Rivers State',
     party_name: 'New Nigeria Peoples Party (NNPP)',
     campaign_slogan: "Let's Build As One",
-  };
-  public financeDb = {
-    enabled: true,
-    complianceApproved: false,
-    minAmountNgn: 500,
-    maxAmountNgn: 50000000,
-    reviewedBy: 'Legal Directorate',
   };
 
   constructor(config: ServerConfig) {
@@ -147,72 +125,11 @@ export class InMemoryCampaignStore implements CampaignStore {
     }
   }
 
-  async getAuthoritativeFundraisingConfig(): Promise<AuthoritativeFundraisingConfig> {
-    const providerConfigured = Boolean(this.config.flwPublicKey && this.config.flwSecretKey);
-    const isProd = this.config.paymentEnvironment === 'production';
-    const liveFundraisingEnabled =
-      isProd &&
-      this.config.liveFundraisingEnabled &&
-      this.financeDb.enabled &&
-      this.financeDb.complianceApproved &&
-      providerConfigured;
-    const enabled = isProd
-      ? liveFundraisingEnabled
-      : (this.config.testFundraisingEnabled || this.financeDb.enabled) && providerConfigured && this.configured;
-
-    return {
-      office: 'HOUSE_OF_REPRESENTATIVES',
-      constituency: 'Khana/Gokana Federal Constituency',
-      state: 'Rivers State',
-      statutoryAuthority: 'Electoral Act 2022, Section 88(4)',
-      expenditureLimitNgn: 100000000,
-      individualContributionLimitNgn: 50000000,
-      minAmountNgn: this.financeDb.minAmountNgn,
-      maxAmountNgn: this.financeDb.maxAmountNgn,
-      supportedCurrencies: ['NGN'],
-      paymentProvider: 'flutterwave',
-      paymentEnvironment: this.config.paymentEnvironment,
-      providerConfigured,
-      complianceApproved: this.financeDb.complianceApproved,
-      dbEnabled: this.financeDb.enabled,
-      enabled,
-      liveFundraisingEnabled,
-      testMode: !isProd,
-      publicKey: enabled ? this.config.flwPublicKey : '',
-      unavailableReason: enabled ? null : 'Fundraising is disabled by compliance or provider configuration.',
-    };
-  }
-
-  async updateComplianceConfig(input: {
-    enabled?: boolean;
-    complianceApproved?: boolean;
-    minAmountNgn?: number;
-    maxAmountNgn?: number;
-    reviewedBy?: string;
-  }): Promise<AuthoritativeFundraisingConfig> {
-    this.assertDb();
-    if (input.enabled !== undefined) this.financeDb.enabled = input.enabled;
-    if (input.complianceApproved !== undefined) this.financeDb.complianceApproved = input.complianceApproved;
-    if (input.minAmountNgn !== undefined) this.financeDb.minAmountNgn = input.minAmountNgn;
-    if (input.maxAmountNgn !== undefined) this.financeDb.maxAmountNgn = input.maxAmountNgn;
-    if (input.reviewedBy !== undefined) this.financeDb.reviewedBy = input.reviewedBy;
-    return this.getAuthoritativeFundraisingConfig();
-  }
-
   async getPublicTransparencyTotals(): Promise<TransparencyTotals> {
     this.assertDb();
-    const verifiedProd = this.donations.filter(
-      (d) =>
-        d.paymentStatus === 'successful' &&
-        d.verificationStatus === 'verified' &&
-        d.environment === 'production'
-    );
     return {
-      totalContributionsAmount: verifiedProd.reduce((sum, d) => sum + d.amount, 0),
-      supporterCount: verifiedProd.length,
       eventsCompleted: this.events.filter((e) => e.status === 'COMPLETED').length,
       activeVolunteers: this.volunteers.filter((v) => v.status === 'ACTIVE' || v.status === 'VERIFIED').length,
-      excludesTestTransactions: true,
       calculatedAt: new Date().toISOString(),
     };
   }
@@ -421,106 +338,6 @@ export class InMemoryCampaignStore implements CampaignStore {
     return { email: normalized, alreadySubscribed };
   }
 
-  async createDonation(input: CreateDonationInput): Promise<DonationDbRecord> {
-    this.assertDb();
-    if (this.donations.some((d) => d.reference === input.reference)) {
-      throw new StoreError(409, 'DUPLICATE_RECORD', 'Duplicate donation reference.');
-    }
-    const now = new Date().toISOString();
-    const rec: DonationDbRecord = {
-      id: crypto.randomUUID(),
-      reference: input.reference,
-      donorName: input.donorName,
-      email: input.email.toLowerCase(),
-      phone: input.phone,
-      amount: input.amount,
-      currency: input.currency,
-      frequency: input.frequency,
-      lga: input.lga,
-      state: input.state,
-      paymentMethod: input.paymentMethod,
-      paymentProvider: 'flutterwave',
-      paymentStatus: 'pending',
-      verificationStatus: 'unverified',
-      environment: input.environment,
-      flwTransactionId: null,
-      flwRef: null,
-      status: 'PENDING',
-      complianceChecked: false,
-      verifiedAt: null,
-      refundedAt: null,
-      providerMetadata: {},
-      idempotencyKey: input.idempotencyKey,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.donations.unshift(rec);
-    return rec;
-  }
-
-  async findDonationByReference(reference: string): Promise<DonationDbRecord | null> {
-    this.assertDb();
-    return this.donations.find((d) => d.reference === reference) || null;
-  }
-
-  async findDonationByIdempotencyKey(idempotencyKey: string): Promise<DonationDbRecord | null> {
-    this.assertDb();
-    return this.donations.find((d) => d.idempotencyKey === idempotencyKey) || null;
-  }
-
-  async findDonationByFlwTransactionId(flwTransactionId: string): Promise<DonationDbRecord | null> {
-    this.assertDb();
-    return this.donations.find((d) => d.flwTransactionId === flwTransactionId) || null;
-  }
-
-  async updateDonationVerification(
-    id: string,
-    input: UpdateDonationVerificationInput
-  ): Promise<DonationDbRecord> {
-    this.assertDb();
-    const rec = this.donations.find((d) => d.id === id);
-    if (!rec) throw new StoreError(404, 'DONATION_NOT_FOUND', 'Donation not found.');
-    rec.paymentStatus = input.paymentStatus;
-    rec.verificationStatus = input.verificationStatus;
-    rec.status = input.status;
-    if (input.flwTransactionId !== undefined) rec.flwTransactionId = input.flwTransactionId;
-    if (input.flwRef !== undefined) rec.flwRef = input.flwRef;
-    if (input.verifiedAt !== undefined) rec.verifiedAt = input.verifiedAt;
-    if (input.refundedAt !== undefined) rec.refundedAt = input.refundedAt;
-    if (input.complianceChecked !== undefined) rec.complianceChecked = input.complianceChecked;
-    if (input.providerMetadata !== undefined) rec.providerMetadata = input.providerMetadata;
-    rec.updatedAt = new Date().toISOString();
-    return rec;
-  }
-
-  async listDonations(environmentFilter?: 'test' | 'production'): Promise<DonationDbRecord[]> {
-    this.assertDb();
-    return environmentFilter
-      ? this.donations.filter((d) => d.environment === environmentFilter)
-      : [...this.donations];
-  }
-
-  async updateDonationStatusAdmin(id: string, paymentStatus: PaymentStatus): Promise<DonationDbRecord> {
-    return this.updateDonationVerification(id, {
-      paymentStatus,
-      verificationStatus: paymentStatus === 'successful' ? 'verified' : 'failed',
-      status: paymentStatus.toUpperCase(),
-    });
-  }
-
-  async recordWebhookEventIfNew(input: {
-    provider: string;
-    eventKey: string;
-  }): Promise<{ isNew: boolean }> {
-    this.assertDb();
-    const k = `${input.provider}:${input.eventKey}`;
-    if (this.webhookKeys.has(k)) {
-      return { isNew: false };
-    }
-    this.webhookKeys.add(k);
-    return { isNew: true };
-  }
-
   async createArticle(input: {
     id: string;
     title: string;
@@ -634,40 +451,6 @@ export class MockAuthProvider implements AuthProvider {
   }
 }
 
-export class MockFlutterwaveGateway implements FlutterwaveGateway {
-  public configured = true;
-  public webhookHash = 'test-webhook-secret-hash';
-  public transactions = new Map<string, FlutterwaveVerifyResponseData>();
-  public simulateApiError = false;
-
-  isConfigured(): boolean {
-    return this.configured;
-  }
-
-  async initializeHostedPayment(): Promise<{ authorizationUrl?: string }> {
-    return {};
-  }
-
-  async verifyTransaction(transactionId: string): Promise<{
-    ok: boolean;
-    data?: FlutterwaveVerifyResponseData;
-    errorMessage?: string;
-  }> {
-    if (this.simulateApiError) {
-      return { ok: false, errorMessage: 'Simulated Flutterwave API outage.' };
-    }
-    const tx = this.transactions.get(transactionId);
-    if (!tx) {
-      return { ok: false, errorMessage: 'Transaction not found on Flutterwave.' };
-    }
-    return { ok: true, data: tx };
-  }
-
-  verifyWebhookSignature(verifHashHeader: string | undefined): boolean {
-    return Boolean(verifHashHeader && verifHashHeader === this.webhookHash);
-  }
-}
-
 export class MockGeminiService implements GeminiChatService {
   public configured = false;
   public replyText = 'Official campaign policy summary from Gemini.';
@@ -686,16 +469,14 @@ export async function startTestServer(options: {
   config?: Partial<ServerConfig>;
   store?: InMemoryCampaignStore;
   authProvider?: MockAuthProvider;
-  flutterwave?: MockFlutterwaveGateway;
   gemini?: MockGeminiService;
 } = {}) {
   const config = createTestConfig(options.config);
   const store = options.store ?? new InMemoryCampaignStore(config);
   const authProvider = options.authProvider ?? new MockAuthProvider();
-  const flutterwave = options.flutterwave ?? new MockFlutterwaveGateway();
   const gemini = options.gemini ?? new MockGeminiService();
 
-  const app = createApp({ config, store, authProvider, flutterwave, gemini });
+  const app = createApp({ config, store, authProvider, gemini });
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   const { port } = server.address() as AddressInfo;
@@ -706,7 +487,6 @@ export async function startTestServer(options: {
     config,
     store,
     authProvider,
-    flutterwave,
     gemini,
     close: () => new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve()))),
   };

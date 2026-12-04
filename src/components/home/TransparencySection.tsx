@@ -1,10 +1,11 @@
 import React from 'react';
 import { useCampaign } from '../../context/CampaignContext';
-import { ShieldCheck, Users, Calendar, Coins } from 'lucide-react';
+import { ShieldCheck, Users, Calendar, MapPin, MessageSquare } from 'lucide-react';
 import { CollapsibleSection } from '../common/CollapsibleSection';
 
 export const TransparencySection: React.FC = () => {
-  const { transparencyData } = useCampaign();
+  const { transparencyData, events, config } = useCampaign();
+  const totalWards = config.lgas.reduce((sum, l) => sum + l.wardsCount, 0);
 
   return (
     <section
@@ -18,48 +19,35 @@ export const TransparencySection: React.FC = () => {
             <span>ACCOUNTABILITY IN PRACTICE</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-stone-900 tracking-tight">
-            Campaign Transparency
+            Civic Participation & Accountability
           </h2>
           <p className="text-base sm:text-lg text-stone-600">
-            Responsible leadership starts before election day. All public financial totals are calculated exclusively from server-verified production contributions.
+            Responsible representation starts with open community engagement, verifiable grassroots mobilization, and transparent constituency reporting.
           </p>
           <div className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-semibold border border-emerald-300/60">
-            Verified Production Records Only • Test Transactions Excluded
+            Open Constituency Participation Metrics
           </div>
         </div>
 
         <CollapsibleSection
           theme="stone-50"
           collapsedHeightMobile="420px"
-          expandLabel="View Detailed Financial & Ethics Breakdown"
+          expandLabel="View Constituency Participation & Governance"
           collapseLabel="Collapse Accountability Data"
-          badge="Audit Report"
+          badge="Civic Scorecard"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
             <div className="p-6 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
-                <Coins className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
-                Verified Contributions
-              </p>
-              <p className="text-2xl sm:text-3xl font-extrabold text-stone-900">
-                ₦{transparencyData.totalContributionsAmount.toLocaleString()}
-              </p>
-              <p className="text-[11px] text-stone-400">Server-verified production donations</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700">
+              <div className="w-10 h-10 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-700">
                 <Users className="w-5 h-5" />
               </div>
               <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
-                Verified Citizen Donors
+                Active Volunteers
               </p>
               <p className="text-2xl sm:text-3xl font-extrabold text-stone-900">
-                {transparencyData.supporterCount.toLocaleString()}
+                {transparencyData.activeVolunteers.toLocaleString()}
               </p>
-              <p className="text-[11px] text-stone-400">Verified production contributors</p>
+              <p className="text-[11px] text-stone-400">Registered grassroots organizers</p>
             </div>
 
             <div className="p-6 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2">
@@ -72,72 +60,65 @@ export const TransparencySection: React.FC = () => {
               <p className="text-2xl sm:text-3xl font-extrabold text-stone-900">
                 {transparencyData.eventsCompleted}
               </p>
-              <p className="text-[11px] text-stone-400">Ward sessions & townhalls completed</p>
+              <p className="text-[11px] text-stone-400">Ward sessions & townhalls held</p>
             </div>
 
             <div className="p-6 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-700">
-                <Users className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700">
+                <MessageSquare className="w-5 h-5" />
               </div>
               <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
-                Active Volunteers
+                Upcoming Town Halls
               </p>
               <p className="text-2xl sm:text-3xl font-extrabold text-stone-900">
-                {transparencyData.activeVolunteers.toLocaleString()}
+                {events.filter((e) => e.isUpcoming).length}
               </p>
-              <p className="text-[11px] text-stone-400">Registered across electoral wards</p>
+              <p className="text-[11px] text-stone-400">Open public listening sessions</p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2">
+              <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
+                <MapPin className="w-5 h-5" />
+              </div>
+              <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
+                Electoral Wards Covered
+              </p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-stone-900">
+                {totalWards}
+              </p>
+              <p className="text-[11px] text-stone-400">Across {config.lgas.length} Local Government Areas</p>
             </div>
           </div>
 
           <div className="p-6 sm:p-10 rounded-3xl bg-white border border-stone-200 shadow-sm">
-            <div className="max-w-2xl mb-8 space-y-2">
+            <div className="max-w-2xl mb-6 space-y-2">
               <h3 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
-                Planned Campaign Resource Allocation
+                Constituency Stewardship & Open Reporting Commitments
               </h3>
               <p className="text-sm text-stone-600">
-                Every verified naira is allocated across field community engagement, voter education, ward operations, and statutory compliance.
+                Every ward liaison desk and community consultation operates on verifiable public reporting standards.
               </p>
             </div>
 
-            <div className="mb-8">
-              <div className="w-full h-5 rounded-full overflow-hidden flex bg-stone-100 p-0.5 border border-stone-200">
-                {transparencyData.resourceAllocation.map((item, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      width: `${item.percentage}%`,
-                      backgroundColor: item.color,
-                    }}
-                    className="h-full first:rounded-l-full last:rounded-r-full transition-all duration-500 hover:opacity-90 relative group"
-                    title={`${item.category}: ${item.percentage}%`}
-                  />
-                ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                <h4 className="text-sm font-bold text-stone-900">Quarterly Town Hall Scorecards</h4>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Open community briefings across Khana and Gokana before and after legislative sessions.
+                </p>
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {transparencyData.resourceAllocation.map((cat, idx) => (
-                <div key={idx} className="p-5 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                      <h4 className="text-sm font-bold text-stone-900">{cat.category}</h4>
-                    </div>
-                    <span className="text-sm font-extrabold text-stone-900">{cat.percentage}%</span>
-                  </div>
-
-                  <p className="text-xs text-stone-500 leading-relaxed">{cat.description}</p>
-
-                  <div className="pt-2 border-t border-stone-200 text-xs font-semibold text-stone-700 flex justify-between">
-                    <span className="text-stone-400">Allocated (From Verified):</span>
-                    <span>₦{cat.amount.toLocaleString()}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-8 pt-6 border-t border-stone-200 text-xs text-stone-500 text-center">
-              Independent audit reports will be compiled and published bi-annually during the campaign cycle.
+              <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                <h4 className="text-sm font-bold text-stone-900">Tracked Citizen Petitions</h4>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Every community concern logged through Community Voice receives a traceable reference code for policy review.
+                </p>
+              </div>
+              <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                <h4 className="text-sm font-bold text-stone-900">NDPR Data Minimization</h4>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Volunteer and event registration records are protected under strict access controls with zero third-party data sharing.
+                </p>
+              </div>
             </div>
           </div>
         </CollapsibleSection>

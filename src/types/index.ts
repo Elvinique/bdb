@@ -132,36 +132,6 @@ export interface ChatMessage {
   timestamp: string;
 }
 
-export type PaymentStatus =
-  | 'pending'
-  | 'processing'
-  | 'successful'
-  | 'failed'
-  | 'cancelled'
-  | 'refunded';
-
-export interface DonationRecord {
-  id: string;
-  donorName: string;
-  email: string;
-  phone: string | null;
-  amount: number;
-  currency: string;
-  frequency: 'one-time' | 'monthly';
-  lga?: string | null;
-  state?: string;
-  paymentMethod: string;
-  paymentProvider?: string;
-  paymentStatus: PaymentStatus;
-  verificationStatus: 'unverified' | 'verified' | 'mismatch' | 'failed';
-  environment: 'test' | 'production';
-  flwTransactionId?: string | null;
-  reference: string;
-  date: string;
-  verifiedAt?: string | null;
-  status: string;
-}
-
 export interface VolunteerRecord {
   id: string;
   volunteerCode?: string;
@@ -196,47 +166,14 @@ export interface CommunityFeedbackRecord {
 }
 
 export interface TransparencyData {
-  totalContributionsAmount: number;
-  supporterCount: number;
   eventsCompleted: number;
   activeVolunteers: number;
-  excludesTestTransactions?: boolean;
-  resourceAllocation: {
-    category: string;
-    percentage: number;
-    amount: number;
-    description: string;
-    color: string;
-  }[];
-}
-
-export interface CampaignFinanceConfig {
-  office: string;
-  constituency: string;
-  state?: string;
-  expenditureLimitNgn: number;
-  individualContributionLimitNgn: number;
-  minAmountNgn: number;
-  maxAmountNgn: number;
-  supportedCurrencies: string[];
-  statutoryAuthority: string;
-  paymentProvider: 'flutterwave';
-  paymentEnvironment: 'test' | 'production';
-  providerConfigured: boolean;
-  complianceApproved: boolean;
-  dbEnabled: boolean;
-  enabled: boolean;
-  liveFundraisingEnabled: boolean;
-  testMode: boolean;
-  publicKey?: string;
-  unavailableReason: string | null;
 }
 
 export type AdminRole =
   | 'SUPER_ADMIN'
   | 'CAMPAIGN_ADMIN'
   | 'CONTENT_MANAGER'
-  | 'FINANCE_ADMIN'
   | 'COMPLIANCE_OFFICER'
   | 'VOLUNTEER_MANAGER'
   | 'EVENTS_MANAGER'

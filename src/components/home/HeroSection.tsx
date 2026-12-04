@@ -3,7 +3,7 @@ import { useCampaign } from '../../context/CampaignContext';
 import { ArrowRight, MapPin, Calendar, CheckCircle2, Image as ImageIcon, UserCheck } from 'lucide-react';
 
 export const HeroSection: React.FC = () => {
-  const { config, navigateTo, setIsDonationModalOpen } = useCampaign();
+  const { config, navigateTo, setIsVolunteerModalOpen } = useCampaign();
   const [viewMode, setViewMode] = useState<'portrait' | 'poster'>('portrait');
   const [showFullPosterModal, setShowFullPosterModal] = useState(false);
 
@@ -62,11 +62,11 @@ export const HeroSection: React.FC = () => {
             {/* Primary & Secondary Action CTAs */}
             <div className="pt-3 flex flex-wrap items-center gap-4">
               <button
-                id="hero-cta-support-btn"
-                onClick={() => setIsDonationModalOpen(true)}
+                id="hero-cta-volunteer-btn"
+                onClick={() => setIsVolunteerModalOpen(true)}
                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-6 py-3.5 rounded-lg shadow-lg hover:shadow-emerald-900/50 transition flex items-center justify-center text-sm md:text-base active:scale-95 border border-emerald-400/30"
               >
-                <span>SUPPORT THE CAMPAIGN</span>
+                <span>JOIN THE MOVEMENT</span>
               </button>
 
               <button
@@ -87,7 +87,7 @@ export const HeroSection: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>100% Transparent Citizen Funding</span>
+                <span>36-Ward Civic Participation & Open Town Halls</span>
               </div>
             </div>
           </div>

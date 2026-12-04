@@ -75,29 +75,6 @@ export const newsletterSchema = z.object({
   email: z.string().trim().email('Valid email address is required').max(254),
 });
 
-export const donationInitSchema = z.object({
-  donorName: cleanText(120),
-  email: z.string().trim().email('Valid email address is required').max(254),
-  phone: optionalCleanText(30),
-  amount: z.coerce.number().finite().positive('Amount must be positive'),
-  currency: z.literal('NGN').optional().default('NGN'),
-  frequency: z.enum(['one-time', 'monthly']).optional().default('one-time'),
-  lga: optionalCleanText(80),
-  state: optionalCleanText(80).default('Rivers State'),
-  paymentMethod: z.enum(['card', 'transfer', 'ussd']).optional().default('card'),
-  declarationsAccepted: z.literal(true, {
-    errorMap: () => ({
-      message: 'Electoral Act statutory declarations must be accepted before contribution.',
-    }),
-  }),
-  idempotencyKey: optionalCleanText(128),
-});
-
-export const donationVerifySchema = z.object({
-  reference: cleanText(120),
-  transactionId: z.union([z.string().trim().min(1).max(80), z.number().int().positive()]).transform(String),
-});
-
 export const chatSchema = z.object({
   messages: z
     .array(
@@ -119,11 +96,6 @@ export const adminFeedbackStatusSchema = z.object({
   internalNotes: optionalCleanText(1000),
 });
 
-export const adminDonationStatusSchema = z.object({
-  paymentStatus: z.enum(['pending', 'processing', 'successful', 'failed', 'cancelled', 'refunded']),
-  note: optionalCleanText(500),
-});
-
 export const adminCandidateUpdateSchema = z.object({
   candidateName: cleanText(150).optional(),
   constituencyName: cleanText(150).optional(),
@@ -139,14 +111,6 @@ export const adminCandidateUpdateSchema = z.object({
     .optional(),
   campaignPhone: optionalCleanText(40),
   headquartersAddress: optionalCleanText(250),
-});
-
-export const adminComplianceUpdateSchema = z.object({
-  enabled: z.boolean().optional(),
-  complianceApproved: z.boolean().optional(),
-  minAmountNgn: z.coerce.number().min(100).max(1000000).optional(),
-  maxAmountNgn: z.coerce.number().min(500).max(50000000).optional(),
-  reviewedBy: optionalCleanText(150),
 });
 
 export const adminArticleSchema = z.object({

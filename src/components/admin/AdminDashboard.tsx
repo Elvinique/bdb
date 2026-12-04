@@ -3,14 +3,11 @@ import { useCampaign } from '../../context/CampaignContext';
 import {
   LayoutDashboard,
   Users,
-  Wallet,
   MessageSquare,
   Calendar,
   Settings,
   ArrowLeft,
   RotateCcw,
-  Shield,
-  AlertTriangle,
   FileSpreadsheet,
   Lock,
   FileText,
@@ -30,13 +27,8 @@ export const AdminDashboard: React.FC = () => {
     updateFeedbackStatus,
     volunteersList,
     updateVolunteerStatus,
-    donationRecords,
     events,
     transparencyData,
-    campaignFinanceConfig,
-    fundraisingEnabled,
-    updateComplianceSettings,
-    recalculateTransparency,
     refreshAdminData,
     isAdminDataLoading,
     auditLogs,
@@ -46,7 +38,7 @@ export const AdminDashboard: React.FC = () => {
   } = useCampaign();
 
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'concerns' | 'volunteers' | 'donations' | 'audit' | 'compliance' | 'settings'
+    'overview' | 'concerns' | 'volunteers' | 'audit' | 'settings'
   >('overview');
 
   const [candidateNameInput, setCandidateNameInput] = useState(config.candidateName);
@@ -83,24 +75,6 @@ export const AdminDashboard: React.FC = () => {
       setIsSavingProfile(false);
     }
   };
-
-  const verifiedProductionAmount = donationRecords
-    .filter(
-      (d) =>
-        d.paymentStatus === 'successful' &&
-        d.verificationStatus === 'verified' &&
-        d.environment === 'production'
-    )
-    .reduce((sum, d) => sum + d.amount, 0);
-
-  const verifiedTestAmount = donationRecords
-    .filter(
-      (d) =>
-        d.paymentStatus === 'successful' &&
-        d.verificationStatus === 'verified' &&
-        d.environment === 'test'
-    )
-    .reduce((sum, d) => sum + d.amount, 0);
 
   const downloadCsv = (filename: string, rows: (string | number)[][]) => {
     const csvContent =
@@ -153,23 +127,6 @@ export const AdminDashboard: React.FC = () => {
     ]);
     downloadCsv('community-voice-concerns.csv', [headers, ...rows]);
     notify('Export Completed', 'Community voice records exported to CSV.', 'success');
-  };
-
-  const exportDonationsCsv = () => {
-    const headers = ['Reference', 'Environment', 'Donor Name', 'Email', 'Amount (NGN)', 'Method', 'Payment Status', 'Verification', 'Date'];
-    const rows = donationRecords.map((d) => [
-      d.reference,
-      d.environment,
-      d.donorName,
-      d.email,
-      d.amount,
-      d.paymentMethod,
-      d.paymentStatus,
-      d.verificationStatus,
-      d.date,
-    ]);
-    downloadCsv('campaign-donations-ledger.csv', [headers, ...rows]);
-    notify('Export Completed', 'Donations ledger exported to CSV.', 'success');
   };
 
   return (
@@ -241,8 +198,6 @@ export const AdminDashboard: React.FC = () => {
             { id: 'overview' as const, label: 'Executive Dashboard', icon: LayoutDashboard },
             { id: 'concerns' as const, label: `Community Voice (${feedbackList.length})`, icon: MessageSquare },
             { id: 'volunteers' as const, label: `Volunteers (${volunteersList.length})`, icon: Users },
-            { id: 'donations' as const, label: `Donations (${donationRecords.length})`, icon: Wallet },
-            { id: 'compliance' as const, label: 'Compliance & Gates', icon: Shield },
             { id: 'audit' as const, label: `Audit Trail (${auditLogs.length})`, icon: FileText },
             { id: 'settings' as const, label: 'Candidate Settings', icon: Settings },
           ].map((tab) => {
@@ -271,24 +226,13 @@ export const AdminDashboard: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-2">
                 <div className="flex items-center justify-between text-stone-400">
-                  <span className="text-xs font-bold uppercase tracking-wider">Verified Production Raised</span>
-                  <Wallet className="w-4 h-4 text-emerald-400" />
-                </div>
-                <div className="text-3xl font-extrabold text-white">
-                  ₦{transparencyData.totalContributionsAmount.toLocaleString()}
-                </div>
-                <div className="text-xs text-stone-400">
-                  {transparencyData.supporterCount} verified production donor(s)
-                </div>
-              </div>
-
-              <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-2">
-                <div className="flex items-center justify-between text-stone-400">
                   <span className="text-xs font-bold uppercase tracking-wider">Registered Volunteers</span>
                   <Users className="w-4 h-4 text-sky-400" />
                 </div>
                 <div className="text-3xl font-extrabold text-white">{volunteersList.length}</div>
-                <div className="text-xs text-stone-400">Database-confirmed volunteers</div>
+                <div className="text-xs text-stone-400">
+                  {transparencyData.activeVolunteers} active across {config.lgas.length} LGAs
+                </div>
               </div>
 
               <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-2">
@@ -306,7 +250,18 @@ export const AdminDashboard: React.FC = () => {
                   <Calendar className="w-4 h-4 text-purple-400" />
                 </div>
                 <div className="text-3xl font-extrabold text-white">{events.length}</div>
-                <div className="text-xs text-stone-400">Active townhalls & assemblies</div>
+                <div className="text-xs text-stone-400">
+                  {transparencyData.eventsCompleted} completed townhalls
+                </div>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-2">
+                <div className="flex items-center justify-between text-stone-400">
+                  <span className="text-xs font-bold uppercase tracking-wider">Audit Events</span>
+                  <FileText className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div className="text-3xl font-extrabold text-white">{auditLogs.length}</div>
+                <div className="text-xs text-stone-400">Security & operational log entries</div>
               </div>
             </div>
 
@@ -364,8 +319,8 @@ export const AdminDashboard: React.FC = () => {
                     <span className="text-emerald-400 italic">"{config.campaignSlogan}"</span>
                   </div>
                   <div>
-                    <span className="text-stone-500 block">Payment Environment:</span>
-                    <span className="text-amber-300 font-mono uppercase">{campaignFinanceConfig.paymentEnvironment}</span>
+                    <span className="text-stone-500 block">Headquarters:</span>
+                    <span className="text-stone-300">{config.headquartersAddress}</span>
                   </div>
                 </div>
               </div>
@@ -493,164 +448,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* 4. DONATIONS TAB */}
-        {activeTab === 'donations' && (
-          <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-6 animate-in fade-in">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-bold text-white">Voluntary Contributions Ledger</h3>
-                <p className="text-xs text-stone-400">
-                  Server-verified Flutterwave ledger. Test transactions are separated from production transparency totals.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => recalculateTransparency()}
-                  className="px-3 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition"
-                >
-                  Recalculate Public Totals
-                </button>
-                <button
-                  type="button"
-                  onClick={exportDonationsCsv}
-                  className="px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-stone-700"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Export CSV</span>
-                </button>
-                <div className="text-xs text-emerald-400 font-bold bg-emerald-950 px-3 py-1.5 rounded-lg border border-emerald-800">
-                  Prod Verified: ₦{verifiedProductionAmount.toLocaleString()} | Test: ₦{verifiedTestAmount.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-stone-800 text-stone-400 uppercase tracking-wider text-[10px]">
-                    <th className="py-3 px-3">Reference</th>
-                    <th className="py-3 px-3">Env</th>
-                    <th className="py-3 px-3">Contributor</th>
-                    <th className="py-3 px-3">Amount</th>
-                    <th className="py-3 px-3">Payment Status</th>
-                    <th className="py-3 px-3">Verification</th>
-                    <th className="py-3 px-3">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-800/60">
-                  {donationRecords.map((don) => (
-                    <tr key={don.id} className="hover:bg-stone-900/50 transition">
-                      <td className="py-3 px-3 font-mono text-emerald-400">{don.reference}</td>
-                      <td className="py-3 px-3">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          don.environment === 'production'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-700'
-                            : 'bg-amber-950 text-amber-300 border border-amber-700'
-                        }`}>
-                          {don.environment}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 font-semibold text-white">
-                        {don.donorName}
-                        <span className="block text-[10px] text-stone-500">{don.email}</span>
-                      </td>
-                      <td className="py-3 px-3 font-bold text-emerald-300 text-sm">
-                        ₦{don.amount.toLocaleString()}
-                      </td>
-                      <td className="py-3 px-3 uppercase font-mono text-[11px]">{don.paymentStatus}</td>
-                      <td className="py-3 px-3 uppercase font-mono text-[11px]">{don.verificationStatus}</td>
-                      <td className="py-3 px-3 text-stone-400 font-mono text-[11px]">{don.date}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* 5. COMPLIANCE & GATES TAB */}
-        {activeTab === 'compliance' && (
-          <div className="space-y-6 animate-in fade-in">
-            <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-emerald-400" />
-                    <span>Authoritative Fundraising & Electoral Compliance Gate</span>
-                  </h3>
-                  <p className="text-xs text-stone-400">
-                    Server-enforced compliance gates aligned with {campaignFinanceConfig.statutoryAuthority}.
-                  </p>
-                </div>
-
-                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                  fundraisingEnabled
-                    ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
-                    : 'bg-amber-950 text-amber-300 border-amber-700'
-                }`}>
-                  {fundraisingEnabled
-                    ? `● ACTIVE (${campaignFinanceConfig.paymentEnvironment.toUpperCase()})`
-                    : `○ LOCKED (${campaignFinanceConfig.paymentEnvironment.toUpperCase()})`}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-xl bg-amber-950/40 border border-amber-800/60 text-xs text-amber-200 space-y-1.5">
-                <div className="flex items-center gap-2 font-bold text-amber-300">
-                  <AlertTriangle className="w-4 h-4 text-amber-400" />
-                  <span>Production Safeguard</span>
-                </div>
-                <p className="text-stone-300 leading-relaxed">
-                  Live production fundraising requires BOTH server environment authorization (`PAYMENT_ENVIRONMENT=production` & `LIVE_FUNDRAISING_ENABLED=true`) AND database compliance sign-off (`enabled` & `complianceApproved`).
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-1">
-                  <span className="text-[11px] text-stone-500 uppercase tracking-wider block">Environment</span>
-                  <span className="text-sm font-bold text-white uppercase">{campaignFinanceConfig.paymentEnvironment}</span>
-                </div>
-                <div className="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-1">
-                  <span className="text-[11px] text-stone-500 uppercase tracking-wider block">Individual Cap</span>
-                  <span className="text-sm font-bold text-white">₦{campaignFinanceConfig.individualContributionLimitNgn.toLocaleString()}</span>
-                </div>
-                <div className="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-1">
-                  <span className="text-[11px] text-stone-500 uppercase tracking-wider block">Compliance Sign-Off</span>
-                  <span className="text-sm font-bold text-white">
-                    {campaignFinanceConfig.complianceApproved ? 'Approved' : 'Pending Sign-Off'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-stone-800 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold text-white">Database Fundraising Switch</p>
-                  <p className="text-[11px] text-stone-400">
-                    Requires `COMPLIANCE_OFFICER` or `SUPER_ADMIN` role.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => updateComplianceSettings({ enabled: !campaignFinanceConfig.dbEnabled })}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
-                      campaignFinanceConfig.dbEnabled
-                        ? 'bg-amber-600 hover:bg-amber-500 text-white'
-                        : 'bg-emerald-700 hover:bg-emerald-600 text-white'
-                    }`}
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>{campaignFinanceConfig.dbEnabled ? 'Disable DB Fundraising Flag' : 'Enable DB Fundraising Flag'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 6. AUDIT TRAIL TAB */}
+        {/* 4. AUDIT TRAIL TAB */}
         {activeTab === 'audit' && (
           <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-6 animate-in fade-in">
             <div className="flex items-center justify-between">
@@ -659,7 +457,7 @@ export const AdminDashboard: React.FC = () => {
                   <FileText className="w-5 h-5 text-emerald-400" />
                   <span>System Audit Trail</span>
                 </h3>
-                <p className="text-xs text-stone-400">Database-persisted log of security, payment, and administrative actions.</p>
+                <p className="text-xs text-stone-400">Database-persisted log of security and administrative actions.</p>
               </div>
               <span className="text-xs text-stone-400">Entries: <strong>{auditLogs.length}</strong></span>
             </div>
@@ -706,7 +504,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* 7. SETTINGS TAB */}
+        {/* 5. SETTINGS TAB */}
         {activeTab === 'settings' && (
           <div className="max-w-3xl p-6 sm:p-8 rounded-2xl bg-stone-950 border border-stone-800 space-y-6 animate-in fade-in">
             <div className="space-y-1">

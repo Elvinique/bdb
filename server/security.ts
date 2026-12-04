@@ -72,35 +72,6 @@ export function timingSafeEqualStr(a: string, b: string): boolean {
   return crypto.timingSafeEqual(hashA, hashB);
 }
 
-/**
- * Strips potentially sensitive payment details before storing provider metadata.
- */
-export function sanitizeProviderMetadata(raw: Record<string, unknown> | null | undefined): Record<string, unknown> {
-  if (!raw || typeof raw !== 'object') return {};
-  const allowedKeys = [
-    'id',
-    'tx_ref',
-    'flw_ref',
-    'status',
-    'amount',
-    'charged_amount',
-    'app_fee',
-    'merchant_fee',
-    'currency',
-    'payment_type',
-    'processor_response',
-    'created_at',
-  ] as const;
-
-  const clean: Record<string, unknown> = {};
-  for (const key of allowedKeys) {
-    if (raw[key] !== undefined) {
-      clean[key] = raw[key];
-    }
-  }
-  return clean;
-}
-
 export function getClientIp(req: Request): string {
   const forwarded = req.headers['x-forwarded-for'];
   if (typeof forwarded === 'string' && forwarded.length > 0) {

@@ -13,7 +13,6 @@ import { VisionPrioritiesSection } from './components/home/VisionPrioritiesSecti
 import { InteractivePlanSection } from './components/home/InteractivePlanSection';
 import { ConstituencySection } from './components/home/ConstituencySection';
 import { CommunityVoiceSection } from './components/home/CommunityVoiceSection';
-import { DonationSection } from './components/home/DonationSection';
 import { TransparencySection } from './components/home/TransparencySection';
 import { GetInvolvedSection } from './components/home/GetInvolvedSection';
 import { EventsSection } from './components/home/EventsSection';
@@ -30,7 +29,6 @@ import { CampaignChatbot } from './components/chat/CampaignChatbot';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 
 // Interactive Modals
-import { DonationModal } from './components/modals/DonationModal';
 import { VolunteerModal } from './components/modals/VolunteerModal';
 import { PriorityDeepDiveModal } from './components/modals/PriorityDeepDiveModal';
 import { EventRsvpModal } from './components/modals/EventRsvpModal';
@@ -121,7 +119,6 @@ const CampaignApp: React.FC = () => {
             <InteractivePlanSection />
             <ConstituencySection />
             <CommunityVoiceSection />
-            <DonationSection />
             <TransparencySection />
             <GetInvolvedSection />
             <EventsSection />
@@ -178,7 +175,7 @@ const CampaignApp: React.FC = () => {
         {currentPage === 'get-involved' && (
           <>
             <GetInvolvedSection />
-            <DonationSection />
+            <CommunityVoiceSection />
             <FinalCtaSection />
           </>
         )}
@@ -195,7 +192,6 @@ const CampaignApp: React.FC = () => {
       <Footer />
 
       {/* Interactive Global Modals */}
-      <DonationModal />
       <VolunteerModal />
       <PriorityDeepDiveModal />
       <EventRsvpModal />

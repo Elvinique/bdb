@@ -2,12 +2,17 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CampaignProvider, useCampaign } from '../src/context/CampaignContext';
+import { CampaignProvider } from '../src/context/CampaignContext';
 import { AdminLoginModal } from '../src/components/modals/AdminLoginModal';
 import { VolunteerModal } from '../src/components/modals/VolunteerModal';
-import { DonationModal } from '../src/components/modals/DonationModal';
 import { CommunityVoiceSection } from '../src/components/home/CommunityVoiceSection';
 import { TransparencySection } from '../src/components/home/TransparencySection';
+import { HeroSection } from '../src/components/home/HeroSection';
+import { GetInvolvedSection } from '../src/components/home/GetInvolvedSection';
+import { FinalCtaSection } from '../src/components/home/FinalCtaSection';
+import { Footer } from '../src/components/layout/Footer';
+import { Navbar } from '../src/components/layout/Navbar';
+import { useCampaign } from '../src/context/CampaignContext';
 
 function mockBootstrapFetch(overrides: Record<string, any> = {}) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -18,32 +23,9 @@ function mockBootstrapFetch(overrides: Record<string, any> = {}) {
         JSON.stringify({
           success: true,
           databaseConfigured: true,
-          fundraisingConfig: {
-            office: 'HOUSE_OF_REPRESENTATIVES',
-            constituency: 'Khana/Gokana Federal Constituency',
-            expenditureLimitNgn: 100000000,
-            individualContributionLimitNgn: 50000000,
-            minAmountNgn: 500,
-            maxAmountNgn: 50000000,
-            supportedCurrencies: ['NGN'],
-            statutoryAuthority: 'Electoral Act 2022, Section 88(4)',
-            paymentProvider: 'flutterwave',
-            paymentEnvironment: 'test',
-            providerConfigured: false,
-            complianceApproved: false,
-            dbEnabled: false,
-            enabled: false,
-            liveFundraisingEnabled: false,
-            testMode: true,
-            unavailableReason: 'Online fundraising is locked pending compliance verification.',
-            ...(overrides.fundraisingConfig || {}),
-          },
           transparency: {
-            totalContributionsAmount: 150000,
-            supporterCount: 3,
-            eventsCompleted: 1,
-            activeVolunteers: 12,
-            excludesTestTransactions: true,
+            eventsCompleted: 2,
+            activeVolunteers: 14,
             ...(overrides.transparency || {}),
           },
           events: [],
@@ -66,11 +48,8 @@ function mockBootstrapFetch(overrides: Record<string, any> = {}) {
         JSON.stringify({
           success: true,
           data: {
-            totalContributionsAmount: 150000,
-            supporterCount: 3,
-            eventsCompleted: 1,
-            activeVolunteers: 12,
-            excludesTestTransactions: true,
+            eventsCompleted: 2,
+            activeVolunteers: 14,
           },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -88,13 +67,39 @@ function mockBootstrapFetch(overrides: Record<string, any> = {}) {
   });
 }
 
-describe('Priority 9 & 11: Frontend Integrity, Persistence & Error Handling', () => {
+describe('Frontend Payment Removal & Core Civic Functionality', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
   afterEach(() => {
     cleanup();
+  });
+
+  it('contains zero donation or payment CTAs across Navbar, HeroSection, GetInvolvedSection, FinalCtaSection, TransparencySection, and Footer', async () => {
+    vi.stubGlobal('fetch', mockBootstrapFetch());
+
+    render(
+      <CampaignProvider>
+        <Navbar />
+        <HeroSection />
+        <TransparencySection />
+        <GetInvolvedSection />
+        <FinalCtaSection />
+        <Footer />
+      </CampaignProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('14')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText(/\bDONATE\b/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Make a Contribution/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Donate to Campaign/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Donation Terms/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Flutterwave/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Citizen Funding/i)).not.toBeInTheDocument();
   });
 
   it('AdminLoginModal uses email + password authentication without any hardcoded 2255 passcode', async () => {
@@ -111,30 +116,7 @@ describe('Priority 9 & 11: Frontend Integrity, Persistence & Error Handling', ()
     expect(screen.getByLabelText(/^Password$/i)).toBeInTheDocument();
   });
 
-  it('DonationModal displays disabled compliance lock when fundraising is disabled', async () => {
-    vi.stubGlobal('fetch', mockBootstrapFetch());
-
-    const OpenDonationTrigger = () => {
-      const { setIsDonationModalOpen } = useCampaign();
-      React.useEffect(() => {
-        setIsDonationModalOpen(true);
-      }, [setIsDonationModalOpen]);
-      return <DonationModal />;
-    };
-
-    render(
-      <CampaignProvider>
-        <OpenDonationTrigger />
-      </CampaignProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(/Online Fundraising Locked/i)).toBeInTheDocument();
-    });
-    expect(screen.getByRole('button', { name: /FUNDRAISING CURRENTLY DISABLED/i })).toBeDisabled();
-  });
-
-  it('VolunteerModal preserves user input on 500 error and only shows confirmation after 201 persistence', async () => {
+  it('VolunteerModal preserves user input on 500 error and confirms after 201 persistence', async () => {
     let shouldFail = true;
     vi.stubGlobal(
       'fetch',
@@ -204,12 +186,10 @@ describe('Priority 9 & 11: Frontend Integrity, Persistence & Error Handling', ()
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Database offline');
     });
-    // Input is preserved on failure!
     expect((screen.getByLabelText(/Full Legal \/ Preferred Name/i) as HTMLInputElement).value).toBe(
       'Grace Barikor'
     );
 
-    // Retry succeeds
     shouldFail = false;
     fireEvent.click(screen.getByRole('button', { name: /JOIN THE VOLUNTEER TEAM/i }));
 
@@ -219,7 +199,7 @@ describe('Priority 9 & 11: Frontend Integrity, Persistence & Error Handling', ()
     });
   });
 
-  it('CommunityVoiceSection preserves form values on API error and TransparencySection displays exact DB totals', async () => {
+  it('CommunityVoiceSection preserves form values on API error', async () => {
     vi.stubGlobal(
       'fetch',
       mockBootstrapFetch({
@@ -238,13 +218,8 @@ describe('Priority 9 & 11: Frontend Integrity, Persistence & Error Handling', ()
     render(
       <CampaignProvider>
         <CommunityVoiceSection />
-        <TransparencySection />
       </CampaignProvider>
     );
-
-    await waitFor(() => {
-      expect(screen.getByText('₦150,000')).toBeInTheDocument();
-    });
 
     fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Kelechi Nwosu' } });
     fireEvent.change(screen.getByLabelText(/Community \/ Area/i), { target: { value: 'Bori' } });

@@ -6,7 +6,6 @@ import {
   CampaignEvent,
   NewsArticle,
   GalleryItem,
-  DonationRecord,
   VolunteerRecord,
   CommunityFeedbackRecord,
   TransparencyData
@@ -375,20 +374,20 @@ export const NEWS_ARTICLES: NewsArticle[] = [
   },
   {
     id: 'news-6',
-    title: 'Campaign Finance & Resource Integrity: Our Commitment to Public Transparency',
-    slug: 'campaign-finance-resource-integrity',
+    title: 'Accountable Constituency Governance: Our Commitment to Open Stewardship',
+    slug: 'accountable-constituency-governance',
     category: 'Policy',
     date: 'January 05, 2026',
     readTime: '5 min read',
-    excerpt: 'Setting a new benchmark for Nigerian political campaigns through open reporting of voluntary public contributions and expenditure.',
+    excerpt: 'Setting a clear standard for legislative accountability through quarterly constituency town halls, open ward liaison desks, and public project tracking.',
     content: [
-      'In demonstration of our foundational core value of accountability, the campaign has launched the Campaign Transparency Portal.',
-      'Citizens can view how every voluntary donation is utilized—from community townhalls and voter education brochures to digital outreach.',
-      '"Accountability is not a slogan we save for after elections; it must govern how we conduct our campaign from day one," [CANDIDATE NAME] stated during the press briefing.',
-      'The campaign continues to operate strictly within electoral guidelines and ethical standards.'
+      'In demonstration of our foundational core value of accountability, the campaign has launched the Civic Accountability & Constituency Reporting commitment.',
+      'Citizens across all 36 wards of Khana and Gokana can track town hall schedules, register community priorities, and follow legislative briefings.',
+      '"Accountability is not a slogan we save for after elections; it must govern how we listen, organize, and report from day one," [CANDIDATE NAME] stated during the briefing.',
+      'The campaign continues to operate strictly within Nigerian electoral standards and ethical governance practices.'
     ],
     imageUrl: '/assets/images/nigerian-community-hands.jpg',
-    author: 'Finance & Compliance Committee'
+    author: 'Policy & Governance Committee'
   }
 ];
 
@@ -450,50 +449,9 @@ export const GALLERY_ITEMS: GalleryItem[] = [
 ];
 
 export const INITIAL_TRANSPARENCY_DATA: TransparencyData = {
-  totalContributionsAmount: 0,
-  supporterCount: 0,
   eventsCompleted: 0,
-  activeVolunteers: 0,
-  resourceAllocation: [
-    {
-      category: 'Community Town Halls & Field Engagement',
-      percentage: 35,
-      amount: 0,
-      description: 'Ward townhalls, public listening sessions, sound & venue logistics, grassroots meetings.',
-      color: '#047857' // emerald-700
-    },
-    {
-      category: 'Civic Education & Voter Sensitization',
-      percentage: 25,
-      amount: 0,
-      description: 'Community flyers, audio-visual translations, radio public announcements, grassroots policy guides.',
-      color: '#0284c7' // sky-600
-    },
-    {
-      category: 'Constituency Ward Office Operations',
-      percentage: 20,
-      amount: 0,
-      description: 'Community listening desk rent, staff stipends, communication devices, outreach volunteers support.',
-      color: '#d97706' // amber-600
-    },
-    {
-      category: 'Digital Transparency & Media Directorate',
-      percentage: 12,
-      amount: 0,
-      description: 'Website maintenance, live streaming equipment, video documentary production, cyber-defense.',
-      color: '#7c3aed' // purple-600
-    },
-    {
-      category: 'Statutory Compliance & Independent Auditing',
-      percentage: 8,
-      amount: 0,
-      description: 'Certified financial accounting, legal filings with INEC, independent transparency audits.',
-      color: '#475569' // slate-600
-    }
-  ]
+  activeVolunteers: 0
 };
-
-export const INITIAL_DONATIONS: DonationRecord[] = [];
 
 export const INITIAL_VOLUNTEERS: VolunteerRecord[] = [];
 

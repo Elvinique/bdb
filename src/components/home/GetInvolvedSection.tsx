@@ -5,13 +5,12 @@ import {
   Radio,
   Home,
   Share2,
-  Wallet,
   ArrowRight,
   Users
 } from 'lucide-react';
 
 export const GetInvolvedSection: React.FC = () => {
-  const { setIsVolunteerModalOpen, setIsDonationModalOpen, navigateTo } = useCampaign();
+  const { setIsVolunteerModalOpen, navigateTo } = useCampaign();
 
   const involvementCards = [
     {
@@ -59,16 +58,6 @@ export const GetInvolvedSection: React.FC = () => {
       cta: 'Join Digital Corps',
       action: () => setIsVolunteerModalOpen(true),
       badge: 'Online'
-    },
-    {
-      id: 'support',
-      title: 'SUPPORT THE CAMPAIGN',
-      subtitle: 'People-Powered Funding',
-      description: 'Contribute to the campaign. Every voluntary naira directly powers community townhalls, campaign materials, and logistics.',
-      icon: Wallet,
-      cta: 'Make a Contribution',
-      action: () => setIsDonationModalOpen(true),
-      badge: 'Grassroots Fund'
     }
   ];
 

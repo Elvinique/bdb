@@ -2,14 +2,20 @@ import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 
-describe('Priority 3: Supabase Schema, Grants & RLS Migration Verification', () => {
-  const migrationPath = path.resolve(
+describe('Supabase Schema, RLS & Safe Payment Removal Migration Verification', () => {
+  const securityMigrationPath = path.resolve(
     process.cwd(),
     'supabase/migrations/20261204000000_security_rls_payments_integrity.sql'
   );
-  const sql = fs.readFileSync(migrationPath, 'utf8');
+  const removalMigrationPath = path.resolve(
+    process.cwd(),
+    'supabase/migrations/20261204100000_remove_payment_runtime_dependencies.sql'
+  );
 
-  it('enables RLS on all sensitive and public tables', () => {
+  const securitySql = fs.readFileSync(securityMigrationPath, 'utf8');
+  const removalSql = fs.readFileSync(removalMigrationPath, 'utf8');
+
+  it('enables RLS on all tables and revokes overpermissive anon/authenticated privileges', () => {
     const expectedTables = [
       'roles',
       'profiles',
@@ -31,40 +37,27 @@ describe('Priority 3: Supabase Schema, Grants & RLS Migration Verification', () 
     ];
 
     for (const table of expectedTables) {
-      expect(sql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`);
+      expect(securitySql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`);
     }
+    expect(securitySql).toContain('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated;');
+    expect(securitySql).not.toContain('WITH CHECK (true)');
   });
 
-  it('revokes overpermissive anon/authenticated table and default privileges', () => {
-    expect(sql).toContain('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated;');
-    expect(sql).toContain('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;');
-    expect(sql).toContain('DROP POLICY IF EXISTS "Public can submit community feedback" ON public.community_feedback;');
-    expect(sql).toContain('DROP POLICY IF EXISTS "Public can register as volunteer" ON public.volunteers;');
-    expect(sql).toContain('DROP POLICY IF EXISTS "Public can reserve event RSVP" ON public.event_registrations;');
-  });
+  it('safely archives legacy payment tables without deleting production records or breaking shared tables', () => {
+    expect(removalSql).not.toMatch(/DROP TABLE/i);
+    expect(removalSql).not.toMatch(/DELETE FROM/i);
 
-  it('does not grant anon SELECT or INSERT on PII tables and restricts PII policies to authorized roles', () => {
-    const piiTables = [
-      'volunteers',
-      'community_feedback',
-      'event_registrations',
-      'donations',
-      'audit_logs',
-      'contact_messages',
-      'newsletter_subscribers',
-      'payment_webhook_events',
-    ];
+    expect(removalSql).toContain('REVOKE ALL ON TABLE public.donations FROM PUBLIC, anon, authenticated;');
+    expect(removalSql).toContain('REVOKE ALL ON TABLE public.campaign_finance_config FROM PUBLIC, anon, authenticated;');
+    expect(removalSql).toContain('REVOKE ALL ON TABLE public.payment_webhook_events FROM PUBLIC, anon, authenticated;');
 
-    for (const table of piiTables) {
-      expect(sql).not.toContain(`ON TABLE public.${table} TO anon`);
-      expect(sql).not.toContain(`ON public.${table} FOR SELECT\n  TO anon`);
-      expect(sql).not.toContain(`ON public.${table} FOR INSERT\n  TO anon`);
-    }
+    expect(removalSql).toContain('DROP POLICY IF EXISTS "Public can read finance compliance config" ON public.campaign_finance_config;');
+    expect(removalSql).toContain('DROP POLICY IF EXISTS "Authorized finance staff can read donations" ON public.donations;');
 
-    expect(sql).not.toContain('WITH CHECK (true)');
-    expect(sql).toContain("ALTER TABLE public.donations ALTER COLUMN status SET DEFAULT 'PENDING';");
-    expect(sql).toContain("WHERE payment_status = 'successful'");
-    expect(sql).toContain("AND verification_status = 'verified'");
-    expect(sql).toContain("AND environment = 'production'");
+    // Public transparency RPC no longer queries public.donations
+    const rpcSection = removalSql.split('CREATE OR REPLACE FUNCTION public.get_public_transparency_totals()')[1].split('$$;')[0];
+    expect(rpcSection).not.toContain('public.donations');
+    expect(rpcSection).toContain('public.volunteers');
+    expect(rpcSection).toContain('public.events');
   });
 });

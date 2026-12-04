@@ -31,7 +31,7 @@ async function start() {
 
   app.listen(config.port, '0.0.0.0', () => {
     console.log(
-      `BDB Campaign Server active on http://0.0.0.0:${config.port} (${config.nodeEnv}, payments=${config.paymentEnvironment})`
+      `BDB Campaign Server active on http://0.0.0.0:${config.port} (${config.nodeEnv})`
     );
   });
 }

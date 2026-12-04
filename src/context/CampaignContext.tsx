@@ -4,19 +4,15 @@ import {
   LegislativePriority,
   NewsArticle,
   CampaignEvent,
-  DonationRecord,
   VolunteerRecord,
   CommunityFeedbackRecord,
   TransparencyData,
-  CampaignFinanceConfig,
   AuditLogRecord,
   AdminUserSession,
-  PaymentStatus,
 } from '../types';
 import {
   PLACEHOLDER_CONFIG,
   SAMPLE_CANDIDATE_CONFIG,
-  INITIAL_DONATIONS,
   INITIAL_VOLUNTEERS,
   INITIAL_FEEDBACK,
   INITIAL_TRANSPARENCY_DATA,
@@ -24,13 +20,6 @@ import {
   NEWS_ARTICLES,
 } from '../config/campaignConfig';
 import { apiRequest, ApiError } from '../lib/api/client';
-import {
-  initializeDonationOnServer,
-  verifyDonationOnServer,
-  type InitializeDonationPayload,
-  type InitializeDonationResponse,
-  type VerifyDonationResponse,
-} from '../lib/payments/provider';
 
 export type AppView =
   | 'home'
@@ -41,7 +30,6 @@ export type AppView =
   | 'news'
   | 'events'
   | 'get-involved'
-  | 'donate'
   | 'contact'
   | 'admin';
 
@@ -52,37 +40,12 @@ export interface ToastNotification {
   type: 'success' | 'info' | 'warning';
 }
 
-export const DEFAULT_FINANCE_CONFIG: CampaignFinanceConfig = {
-  office: 'HOUSE_OF_REPRESENTATIVES',
-  constituency: 'Khana/Gokana Federal Constituency',
-  state: 'Rivers State',
-  expenditureLimitNgn: 100000000,
-  individualContributionLimitNgn: 50000000,
-  minAmountNgn: 500,
-  maxAmountNgn: 50000000,
-  supportedCurrencies: ['NGN'],
-  statutoryAuthority: 'Electoral Act 2022, Section 88(4)',
-  paymentProvider: 'flutterwave',
-  paymentEnvironment: 'test',
-  providerConfigured: false,
-  complianceApproved: false,
-  dbEnabled: false,
-  enabled: false,
-  liveFundraisingEnabled: false,
-  testMode: true,
-  unavailableReason: 'Loading authoritative fundraising configuration from server...',
-};
-
 interface BootstrapResponse {
   success: boolean;
   databaseConfigured: boolean;
-  fundraisingConfig: CampaignFinanceConfig;
   transparency: {
-    totalContributionsAmount: number;
-    supporterCount: number;
     eventsCompleted: number;
     activeVolunteers: number;
-    excludesTestTransactions: boolean;
   };
   events: Array<{
     id: string;
@@ -136,16 +99,10 @@ interface CampaignContextType {
   setSelectedEventForRsvp: (e: CampaignEvent | null) => void;
   isVolunteerModalOpen: boolean;
   setIsVolunteerModalOpen: (open: boolean) => void;
-  isDonationModalOpen: boolean;
-  setIsDonationModalOpen: (open: boolean) => void;
-  donationPresetAmount: number | null;
-  setDonationPresetAmount: (amt: number | null) => void;
-  donationPrefillData: { donorName?: string; email?: string; phone?: string; lga?: string; frequency?: 'one-time' | 'monthly' } | null;
-  setDonationPrefillData: (data: { donorName?: string; email?: string; phone?: string; lga?: string; frequency?: 'one-time' | 'monthly' } | null) => void;
   isLegalModalOpen: boolean;
   setIsLegalModalOpen: (open: boolean) => void;
-  legalModalTab: 'finance' | 'terms' | 'privacy';
-  setLegalModalTab: (tab: 'finance' | 'terms' | 'privacy') => void;
+  legalModalTab: 'governance' | 'terms' | 'privacy';
+  setLegalModalTab: (tab: 'governance' | 'terms' | 'privacy') => void;
   isConfigModalOpen: boolean;
   setIsConfigModalOpen: (open: boolean) => void;
 
@@ -161,12 +118,6 @@ interface CampaignContextType {
   isAdminDataLoading: boolean;
 
   // Confirmed Database Records & Workflows
-  donations: DonationRecord[];
-  donationRecords: DonationRecord[];
-  initializeDonation: (payload: InitializeDonationPayload) => Promise<InitializeDonationResponse>;
-  verifyDonation: (reference: string, transactionId: string | number) => Promise<VerifyDonationResponse>;
-  updateDonationStatus: (id: string, paymentStatus: PaymentStatus) => Promise<void>;
-
   volunteers: VolunteerRecord[];
   volunteersList: VolunteerRecord[];
   addVolunteer: (vol: {
@@ -207,15 +158,6 @@ interface CampaignContextType {
 
   transparencyData: TransparencyData;
   refreshPublicTransparency: () => Promise<void>;
-  recalculateTransparency: () => Promise<void>;
-
-  // Authoritative Compliance & Audit
-  campaignFinanceConfig: CampaignFinanceConfig;
-  fundraisingEnabled: boolean;
-  updateComplianceSettings: (updates: {
-    enabled?: boolean;
-    complianceApproved?: boolean;
-  }) => Promise<void>;
   auditLogs: AuditLogRecord[];
 
   // Feedback Notifications
@@ -236,17 +178,8 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
   const [selectedEventForRsvp, setSelectedEventForRsvp] = useState<CampaignEvent | null>(null);
   const [isVolunteerModalOpen, setIsVolunteerModalOpen] = useState<boolean>(false);
-  const [isDonationModalOpen, setIsDonationModalOpen] = useState<boolean>(false);
-  const [donationPresetAmount, setDonationPresetAmount] = useState<number | null>(null);
-  const [donationPrefillData, setDonationPrefillData] = useState<{
-    donorName?: string;
-    email?: string;
-    phone?: string;
-    lga?: string;
-    frequency?: 'one-time' | 'monthly';
-  } | null>(null);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState<boolean>(false);
-  const [legalModalTab, setLegalModalTab] = useState<'finance' | 'terms' | 'privacy'>('finance');
+  const [legalModalTab, setLegalModalTab] = useState<'governance' | 'terms' | 'privacy'>('governance');
   const [isConfigModalOpen, setIsConfigModalOpen] = useState<boolean>(false);
 
   // Server-verified Staff Authentication state (NEVER read from sessionStorage or localStorage)
@@ -258,16 +191,11 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   const isAdminAuthenticated = Boolean(adminUser && adminUser.roles.length > 0);
 
   // Records
-  const [donations, setDonations] = useState<DonationRecord[]>(INITIAL_DONATIONS);
   const [volunteers, setVolunteers] = useState<VolunteerRecord[]>(INITIAL_VOLUNTEERS);
   const [feedbackList, setFeedbackList] = useState<CommunityFeedbackRecord[]>(INITIAL_FEEDBACK);
   const [events, setEvents] = useState<CampaignEvent[]>(CAMPAIGN_EVENTS);
   const [articles, setArticles] = useState<NewsArticle[]>(NEWS_ARTICLES);
   const [transparencyData, setTransparencyData] = useState<TransparencyData>(INITIAL_TRANSPARENCY_DATA);
-
-  // Compliance & Audit
-  const [campaignFinanceConfig, setCampaignFinanceConfig] =
-    useState<CampaignFinanceConfig>(DEFAULT_FINANCE_CONFIG);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
 
   // Notifications
@@ -289,25 +217,11 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const applyTransparencyTotals = useCallback(
-    (totals: {
-      totalContributionsAmount: number;
-      supporterCount: number;
-      eventsCompleted: number;
-      activeVolunteers: number;
-      excludesTestTransactions?: boolean;
-    }) => {
-      setTransparencyData((prev) => ({
-        ...prev,
-        totalContributionsAmount: totals.totalContributionsAmount,
-        supporterCount: totals.supporterCount,
+    (totals: { eventsCompleted: number; activeVolunteers: number }) => {
+      setTransparencyData({
         eventsCompleted: totals.eventsCompleted,
         activeVolunteers: totals.activeVolunteers,
-        excludesTestTransactions: totals.excludesTestTransactions ?? true,
-        resourceAllocation: prev.resourceAllocation.map((cat) => ({
-          ...cat,
-          amount: Math.round((totals.totalContributionsAmount * cat.percentage) / 100),
-        })),
-      }));
+      });
     },
     []
   );
@@ -316,13 +230,7 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
     try {
       const res = await apiRequest<{
         success: boolean;
-        data: {
-          totalContributionsAmount: number;
-          supporterCount: number;
-          eventsCompleted: number;
-          activeVolunteers: number;
-          excludesTestTransactions: boolean;
-        };
+        data: { eventsCompleted: number; activeVolunteers: number };
       }>('/api/transparency');
       if (res.success && res.data) {
         applyTransparencyTotals(res.data);
@@ -335,39 +243,11 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   const refreshAdminData = useCallback(async () => {
     setIsAdminDataLoading(true);
     try {
-      const [donRes, volRes, fbRes, logRes, compRes] = await Promise.allSettled([
-        apiRequest<{ success: boolean; data: any[] }>('/api/admin/donations'),
+      const [volRes, fbRes, logRes] = await Promise.allSettled([
         apiRequest<{ success: boolean; data: any[] }>('/api/admin/volunteers'),
         apiRequest<{ success: boolean; data: any[] }>('/api/admin/feedback'),
         apiRequest<{ success: boolean; data: any[] }>('/api/admin/audit-logs'),
-        apiRequest<{ success: boolean; data: CampaignFinanceConfig }>('/api/admin/compliance'),
       ]);
-
-      if (donRes.status === 'fulfilled') {
-        setDonations(
-          donRes.value.data.map((d) => ({
-            id: d.id,
-            donorName: d.donorName,
-            email: d.email,
-            phone: d.phone,
-            amount: d.amount,
-            currency: d.currency || 'NGN',
-            frequency: d.frequency || 'one-time',
-            lga: d.lga,
-            state: d.state,
-            paymentMethod: d.paymentMethod,
-            paymentProvider: d.paymentProvider,
-            paymentStatus: d.paymentStatus,
-            verificationStatus: d.verificationStatus,
-            environment: d.environment,
-            flwTransactionId: d.flwTransactionId,
-            reference: d.reference,
-            date: String(d.createdAt || '').split('T')[0],
-            verifiedAt: d.verifiedAt,
-            status: d.status,
-          }))
-        );
-      }
 
       if (volRes.status === 'fulfilled') {
         setVolunteers(
@@ -424,16 +304,11 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
           }))
         );
       }
-
-      if (compRes.status === 'fulfilled' && compRes.value.data) {
-        setCampaignFinanceConfig(compRes.value.data);
-      }
     } finally {
       setIsAdminDataLoading(false);
     }
   }, []);
 
-  // Hydrate authoritative public state + verify existing HttpOnly session on mount
   useEffect(() => {
     let cancelled = false;
 
@@ -448,9 +323,6 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
 
         if (bootRes.status === 'fulfilled' && bootRes.value.success) {
           const boot = bootRes.value;
-          if (boot.fundraisingConfig) {
-            setCampaignFinanceConfig(boot.fundraisingConfig);
-          }
           if (boot.transparency) {
             applyTransparencyTotals(boot.transparency);
           }
@@ -601,49 +473,11 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
       // Clear local session state even if network call fails
     }
     setAdminUser(null);
-    setDonations([]);
     setVolunteers([]);
     setFeedbackList([]);
     setAuditLogs([]);
     setActiveView('home');
     notify('Portal Locked', 'Admin session ended and server session revoked.', 'info');
-  };
-
-  const initializeDonation = async (
-    payload: InitializeDonationPayload
-  ): Promise<InitializeDonationResponse> => {
-    return initializeDonationOnServer(payload);
-  };
-
-  const verifyDonation = async (
-    reference: string,
-    transactionId: string | number
-  ): Promise<VerifyDonationResponse> => {
-    const result = await verifyDonationOnServer(reference, transactionId);
-    await refreshPublicTransparency();
-    if (isAdminAuthenticated) {
-      await refreshAdminData();
-    }
-    return result;
-  };
-
-  const updateDonationStatus = async (id: string, paymentStatus: PaymentStatus) => {
-    const res = await apiRequest<{ success: boolean; data: any }>(
-      `/api/admin/donations/${encodeURIComponent(id)}/status`,
-      {
-        method: 'PATCH',
-        json: { paymentStatus },
-      }
-    );
-    setDonations((prev) =>
-      prev.map((d) =>
-        d.id === id
-          ? { ...d, paymentStatus: res.data.paymentStatus, status: res.data.status }
-          : d
-      )
-    );
-    await refreshPublicTransparency();
-    notify('Status Updated', `Donation status updated to ${paymentStatus}.`, 'info');
   };
 
   const addVolunteer = async (volData: {
@@ -814,41 +648,6 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
     return { alreadySubscribed: res.alreadySubscribed, message: res.message };
   };
 
-  const updateComplianceSettings = async (updates: {
-    enabled?: boolean;
-    complianceApproved?: boolean;
-  }) => {
-    const res = await apiRequest<{ success: boolean; data: CampaignFinanceConfig }>(
-      '/api/admin/compliance',
-      { method: 'PATCH', json: updates }
-    );
-    setCampaignFinanceConfig(res.data);
-    notify(
-      'Compliance Configuration Updated',
-      `Fundraising status: ${res.data.enabled ? 'Enabled' : 'Locked'} (${res.data.paymentEnvironment}).`,
-      'info'
-    );
-  };
-
-  const recalculateTransparency = async () => {
-    const res = await apiRequest<{
-      success: boolean;
-      data: {
-        totalContributionsAmount: number;
-        supporterCount: number;
-        eventsCompleted: number;
-        activeVolunteers: number;
-        excludesTestTransactions: boolean;
-      };
-    }>('/api/admin/transparency/recalculate', { method: 'POST' });
-    applyTransparencyTotals(res.data);
-    notify(
-      'Transparency Recalculated',
-      `Verified production total: ₦${res.data.totalContributionsAmount.toLocaleString()} across ${res.data.supporterCount} donor(s).`,
-      'success'
-    );
-  };
-
   return (
     <CampaignContext.Provider
       value={{
@@ -872,12 +671,6 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
         setSelectedEventForRsvp,
         isVolunteerModalOpen,
         setIsVolunteerModalOpen,
-        isDonationModalOpen,
-        setIsDonationModalOpen,
-        donationPresetAmount,
-        setDonationPresetAmount,
-        donationPrefillData,
-        setDonationPrefillData,
         isLegalModalOpen,
         setIsLegalModalOpen,
         legalModalTab,
@@ -893,11 +686,6 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
         logoutAdmin,
         refreshAdminData,
         isAdminDataLoading,
-        donations,
-        donationRecords: donations,
-        initializeDonation,
-        verifyDonation,
-        updateDonationStatus,
         volunteers,
         volunteersList: volunteers,
         addVolunteer,
@@ -912,10 +700,6 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
         subscribeNewsletter,
         transparencyData,
         refreshPublicTransparency,
-        recalculateTransparency,
-        campaignFinanceConfig,
-        fundraisingEnabled: campaignFinanceConfig.enabled,
-        updateComplianceSettings,
         auditLogs,
         notifications,
         dismissNotification,

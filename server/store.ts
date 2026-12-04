@@ -4,15 +4,11 @@ import type {
   AdminRole,
   ArticleDbRecord,
   AuditLogDbRecord,
-  AuthoritativeFundraisingConfig,
   ContactMessageDbRecord,
-  DonationDbRecord,
   EventDbRecord,
   EventRegistrationDbRecord,
   FeedbackDbRecord,
-  PaymentStatus,
   TransparencyTotals,
-  VerificationStatus,
   VolunteerDbRecord,
 } from './types';
 import { ADMIN_ROLES } from './types';
@@ -38,47 +34,11 @@ export interface ProfileWithRoles {
   roles: AdminRole[];
 }
 
-export interface CreateDonationInput {
-  reference: string;
-  donorName: string;
-  email: string;
-  phone: string | null;
-  amount: number;
-  currency: string;
-  frequency: 'one-time' | 'monthly';
-  lga: string | null;
-  state: string;
-  paymentMethod: string;
-  environment: 'test' | 'production';
-  idempotencyKey: string | null;
-}
-
-export interface UpdateDonationVerificationInput {
-  paymentStatus: PaymentStatus;
-  verificationStatus: VerificationStatus;
-  status: string;
-  flwTransactionId?: string | null;
-  flwRef?: string | null;
-  verifiedAt?: string | null;
-  refundedAt?: string | null;
-  complianceChecked?: boolean;
-  providerMetadata?: Record<string, unknown>;
-}
-
 export interface CampaignStore {
   isConfigured(): boolean;
   getProfileWithRolesByAuthUser(authUserId: string, email?: string): Promise<ProfileWithRoles | null>;
   listAdminUsers(): Promise<ProfileWithRoles[]>;
   assignOrRevokeRole(profileId: string, roleId: AdminRole, action: 'assign' | 'revoke', assignedByProfileId: string): Promise<void>;
-
-  getAuthoritativeFundraisingConfig(): Promise<AuthoritativeFundraisingConfig>;
-  updateComplianceConfig(input: {
-    enabled?: boolean;
-    complianceApproved?: boolean;
-    minAmountNgn?: number;
-    maxAmountNgn?: number;
-    reviewedBy?: string;
-  }): Promise<AuthoritativeFundraisingConfig>;
 
   getPublicTransparencyTotals(): Promise<TransparencyTotals>;
   getPublicEvents(): Promise<EventDbRecord[]>;
@@ -139,24 +99,6 @@ export interface CampaignStore {
 
   upsertNewsletterSubscriber(email: string): Promise<{ email: string; alreadySubscribed: boolean }>;
 
-  createDonation(input: CreateDonationInput): Promise<DonationDbRecord>;
-  findDonationByReference(reference: string): Promise<DonationDbRecord | null>;
-  findDonationByIdempotencyKey(idempotencyKey: string): Promise<DonationDbRecord | null>;
-  findDonationByFlwTransactionId(flwTransactionId: string): Promise<DonationDbRecord | null>;
-  updateDonationVerification(id: string, input: UpdateDonationVerificationInput): Promise<DonationDbRecord>;
-  listDonations(environmentFilter?: 'test' | 'production'): Promise<DonationDbRecord[]>;
-  updateDonationStatusAdmin(id: string, paymentStatus: PaymentStatus): Promise<DonationDbRecord>;
-
-  recordWebhookEventIfNew(input: {
-    provider: string;
-    eventKey: string;
-    eventType: string;
-    txRef: string | null;
-    flwTransactionId: string | null;
-    processingStatus: string;
-    payloadSummary: Record<string, unknown>;
-  }): Promise<{ isNew: boolean }>;
-
   createArticle(input: {
     id: string;
     title: string;
@@ -215,42 +157,10 @@ function handlePgError(err: { code?: string; message?: string }, fallbackMessage
   throw new StoreError(500, 'DATABASE_ERROR', fallbackMessage);
 }
 
-function mapDonationRow(row: Record<string, any>): DonationDbRecord {
-  return {
-    id: row.id,
-    reference: row.reference,
-    donorName: row.donor_name,
-    email: row.email,
-    phone: row.phone ?? null,
-    amount: Number(row.amount),
-    currency: row.currency || 'NGN',
-    frequency: row.frequency === 'monthly' ? 'monthly' : 'one-time',
-    lga: row.lga ?? null,
-    state: row.state || 'Rivers State',
-    paymentMethod: row.payment_method,
-    paymentProvider: row.payment_provider || 'flutterwave',
-    paymentStatus: (row.payment_status || 'pending') as PaymentStatus,
-    verificationStatus: (row.verification_status || 'unverified') as VerificationStatus,
-    environment: row.environment === 'production' ? 'production' : 'test',
-    flwTransactionId: row.flw_transaction_id ?? null,
-    flwRef: row.flw_ref ?? null,
-    status: row.status || 'PENDING',
-    complianceChecked: Boolean(row.compliance_checked),
-    verifiedAt: row.verified_at ?? null,
-    refundedAt: row.refunded_at ?? null,
-    providerMetadata: (row.provider_metadata as Record<string, unknown>) || {},
-    idempotencyKey: row.idempotency_key ?? null,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at || row.created_at,
-  };
-}
-
 export class SupabaseCampaignStore implements CampaignStore {
   private readonly client: SupabaseClient | null;
-  private readonly config: ServerConfig;
 
   constructor(config: ServerConfig) {
-    this.config = config;
     if (config.supabaseUrl && config.supabaseServiceRoleKey) {
       this.client = createClient(config.supabaseUrl, config.supabaseServiceRoleKey, {
         auth: {
@@ -288,7 +198,6 @@ export class SupabaseCampaignStore implements CampaignStore {
 
     if (error) handlePgError(error, 'Failed to query administrator profile.');
 
-    // Safe first-login link by verified email only if auth_user_id is currently null
     if (!profile && email) {
       const { data: emailMatch, error: emailErr } = await db
         .from('profiles')
@@ -391,131 +300,24 @@ export class SupabaseCampaignStore implements CampaignStore {
     }
   }
 
-  async getAuthoritativeFundraisingConfig(): Promise<AuthoritativeFundraisingConfig> {
-    const providerConfigured = Boolean(this.config.flwPublicKey && this.config.flwSecretKey);
-    let dbRow: Record<string, any> | null = null;
-
-    if (this.client) {
-      const { data, error } = await this.client
-        .from('campaign_finance_config')
-        .select('*')
-        .eq('id', 'MAIN')
-        .maybeSingle();
-      if (error) handlePgError(error, 'Failed to read campaign finance configuration.');
-      dbRow = data;
-    }
-
-    const dbEnabled = Boolean(dbRow?.enabled ?? false);
-    const complianceApproved = Boolean(dbRow?.compliance_approved ?? false);
-    const minAmountNgn = Number(dbRow?.min_donation_ngn ?? 500);
-    const maxAmountNgn = Number(dbRow?.max_donation_ngn ?? 50000000);
-    const expenditureLimitNgn = Number(dbRow?.expenditure_limit_ngn ?? 100000000);
-    const individualContributionLimitNgn = Number(dbRow?.individual_contribution_limit_ngn ?? 50000000);
-    const supportedCurrencies = Array.isArray(dbRow?.supported_currencies)
-      ? dbRow.supported_currencies
-      : ['NGN'];
-
-    const paymentEnvironment = this.config.paymentEnvironment;
-    const isProductionEnv = paymentEnvironment === 'production';
-
-    let enabled = false;
-    let liveFundraisingEnabled = false;
-    let unavailableReason: string | null = null;
-
-    if (!this.client) {
-      unavailableReason = 'Database persistence is not configured; online contributions are disabled.';
-    } else if (!providerConfigured) {
-      unavailableReason = 'Flutterwave payment gateway credentials are not configured.';
-    } else if (isProductionEnv) {
-      liveFundraisingEnabled =
-        this.config.liveFundraisingEnabled && dbEnabled && complianceApproved;
-      enabled = liveFundraisingEnabled;
-      if (!enabled) {
-        unavailableReason =
-          'Live production fundraising is disabled pending legal/compliance verification and merchant approval.';
-      }
-    } else {
-      enabled = this.config.testFundraisingEnabled || dbEnabled;
-      if (!enabled) {
-        unavailableReason =
-          'Fundraising is currently disabled in compliance lock mode.';
-      }
-    }
-
-    return {
-      office: dbRow?.office || 'HOUSE_OF_REPRESENTATIVES',
-      constituency: dbRow?.constituency || 'Khana/Gokana Federal Constituency',
-      state: 'Rivers State',
-      statutoryAuthority: dbRow?.legal_authority || 'Electoral Act 2022, Section 88(4)',
-      expenditureLimitNgn,
-      individualContributionLimitNgn,
-      minAmountNgn,
-      maxAmountNgn,
-      supportedCurrencies,
-      paymentProvider: 'flutterwave',
-      paymentEnvironment,
-      providerConfigured,
-      complianceApproved,
-      dbEnabled,
-      enabled,
-      liveFundraisingEnabled,
-      testMode: !isProductionEnv,
-      publicKey: enabled ? this.config.flwPublicKey : '',
-      unavailableReason,
-    };
-  }
-
-  async updateComplianceConfig(input: {
-    enabled?: boolean;
-    complianceApproved?: boolean;
-    minAmountNgn?: number;
-    maxAmountNgn?: number;
-    reviewedBy?: string;
-  }): Promise<AuthoritativeFundraisingConfig> {
-    const db = this.db();
-    const updates: Record<string, unknown> = {
-      updated_at: new Date().toISOString(),
-      reviewed_at: new Date().toISOString(),
-    };
-    if (input.enabled !== undefined) updates.enabled = input.enabled;
-    if (input.complianceApproved !== undefined) updates.compliance_approved = input.complianceApproved;
-    if (input.minAmountNgn !== undefined) updates.min_donation_ngn = input.minAmountNgn;
-    if (input.maxAmountNgn !== undefined) updates.max_donation_ngn = input.maxAmountNgn;
-    if (input.reviewedBy !== undefined) updates.reviewed_by = input.reviewedBy;
-
-    const { error } = await db
-      .from('campaign_finance_config')
-      .update(updates)
-      .eq('id', 'MAIN');
-
-    if (error) handlePgError(error, 'Failed to update compliance configuration.');
-    return this.getAuthoritativeFundraisingConfig();
-  }
-
   async getPublicTransparencyTotals(): Promise<TransparencyTotals> {
     if (!this.client) {
       return {
-        totalContributionsAmount: 0,
-        supporterCount: 0,
         eventsCompleted: 0,
         activeVolunteers: 0,
-        excludesTestTransactions: true,
         calculatedAt: new Date().toISOString(),
       };
     }
 
     const { data, error } = await this.client.rpc('get_public_transparency_totals');
     if (error) {
-      handlePgError(error, 'Failed to compute public transparency totals.');
+      handlePgError(error, 'Failed to compute public civic transparency totals.');
     }
 
     const parsed = (data || {}) as Record<string, unknown>;
     return {
-      totalContributionsAmount: Number(parsed.totalContributionsAmount || 0),
-      supporterCount: Number(parsed.supporterCount || 0),
       eventsCompleted: Number(parsed.eventsCompleted || 0),
       activeVolunteers: Number(parsed.activeVolunteers || 0),
-      excludesTestTransactions: true,
       calculatedAt: new Date().toISOString(),
     };
   }
@@ -984,156 +786,6 @@ export class SupabaseCampaignStore implements CampaignStore {
     );
     if (error) handlePgError(error, 'Failed to persist newsletter subscription.');
     return { email: normalized, alreadySubscribed: false };
-  }
-
-  async createDonation(input: CreateDonationInput): Promise<DonationDbRecord> {
-    const db = this.db();
-    const { data, error } = await db
-      .from('donations')
-      .insert({
-        reference: input.reference,
-        donor_name: input.donorName,
-        email: input.email.toLowerCase(),
-        phone: input.phone,
-        amount: input.amount,
-        currency: input.currency,
-        frequency: input.frequency,
-        lga: input.lga,
-        state: input.state,
-        payment_method: input.paymentMethod,
-        payment_provider: 'flutterwave',
-        payment_status: 'pending',
-        verification_status: 'unverified',
-        environment: input.environment,
-        status: 'PENDING',
-        compliance_checked: false,
-        idempotency_key: input.idempotencyKey,
-      })
-      .select('*')
-      .single();
-
-    if (error) handlePgError(error, 'Failed to create donation record.');
-    return mapDonationRow(data);
-  }
-
-  async findDonationByReference(reference: string): Promise<DonationDbRecord | null> {
-    const db = this.db();
-    const { data, error } = await db
-      .from('donations')
-      .select('*')
-      .eq('reference', reference)
-      .maybeSingle();
-    if (error) handlePgError(error, 'Failed to look up donation by reference.');
-    return data ? mapDonationRow(data) : null;
-  }
-
-  async findDonationByIdempotencyKey(idempotencyKey: string): Promise<DonationDbRecord | null> {
-    const db = this.db();
-    const { data, error } = await db
-      .from('donations')
-      .select('*')
-      .eq('idempotency_key', idempotencyKey)
-      .maybeSingle();
-    if (error) handlePgError(error, 'Failed to check donation idempotency key.');
-    return data ? mapDonationRow(data) : null;
-  }
-
-  async findDonationByFlwTransactionId(flwTransactionId: string): Promise<DonationDbRecord | null> {
-    const db = this.db();
-    const { data, error } = await db
-      .from('donations')
-      .select('*')
-      .eq('flw_transaction_id', flwTransactionId)
-      .maybeSingle();
-    if (error) handlePgError(error, 'Failed to check Flutterwave transaction ID.');
-    return data ? mapDonationRow(data) : null;
-  }
-
-  async updateDonationVerification(
-    id: string,
-    input: UpdateDonationVerificationInput
-  ): Promise<DonationDbRecord> {
-    const db = this.db();
-    const updates: Record<string, unknown> = {
-      payment_status: input.paymentStatus,
-      verification_status: input.verificationStatus,
-      status: input.status,
-      updated_at: new Date().toISOString(),
-    };
-    if (input.flwTransactionId !== undefined) updates.flw_transaction_id = input.flwTransactionId;
-    if (input.flwRef !== undefined) updates.flw_ref = input.flwRef;
-    if (input.verifiedAt !== undefined) updates.verified_at = input.verifiedAt;
-    if (input.refundedAt !== undefined) updates.refunded_at = input.refundedAt;
-    if (input.complianceChecked !== undefined) updates.compliance_checked = input.complianceChecked;
-    if (input.providerMetadata !== undefined) updates.provider_metadata = input.providerMetadata;
-
-    const { data, error } = await db
-      .from('donations')
-      .update(updates)
-      .eq('id', id)
-      .select('*')
-      .maybeSingle();
-
-    if (error) handlePgError(error, 'Failed to update donation verification status.');
-    if (!data) throw new StoreError(404, 'DONATION_NOT_FOUND', 'Donation record not found.');
-    return mapDonationRow(data);
-  }
-
-  async listDonations(environmentFilter?: 'test' | 'production'): Promise<DonationDbRecord[]> {
-    const db = this.db();
-    let query = db.from('donations').select('*').order('created_at', { ascending: false });
-    if (environmentFilter) {
-      query = query.eq('environment', environmentFilter);
-    }
-    const { data, error } = await query;
-    if (error) handlePgError(error, 'Failed to list donations.');
-    return (data || []).map(mapDonationRow);
-  }
-
-  async updateDonationStatusAdmin(id: string, paymentStatus: PaymentStatus): Promise<DonationDbRecord> {
-    const statusMap: Record<PaymentStatus, string> = {
-      pending: 'PENDING',
-      processing: 'PROCESSING',
-      successful: 'VERIFIED',
-      failed: 'FAILED',
-      cancelled: 'CANCELLED',
-      refunded: 'REFUNDED',
-    };
-    return this.updateDonationVerification(id, {
-      paymentStatus,
-      verificationStatus: paymentStatus === 'successful' ? 'verified' : 'failed',
-      status: statusMap[paymentStatus],
-      refundedAt: paymentStatus === 'refunded' ? new Date().toISOString() : undefined,
-    });
-  }
-
-  async recordWebhookEventIfNew(input: {
-    provider: string;
-    eventKey: string;
-    eventType: string;
-    txRef: string | null;
-    flwTransactionId: string | null;
-    processingStatus: string;
-    payloadSummary: Record<string, unknown>;
-  }): Promise<{ isNew: boolean }> {
-    const db = this.db();
-    const { error } = await db.from('payment_webhook_events').insert({
-      provider: input.provider,
-      event_key: input.eventKey,
-      event_type: input.eventType,
-      tx_ref: input.txRef,
-      flw_transaction_id: input.flwTransactionId,
-      processing_status: input.processingStatus,
-      payload_summary: input.payloadSummary,
-    });
-
-    if (error) {
-      if (error.code === '23505') {
-        return { isNew: false };
-      }
-      handlePgError(error, 'Failed to record webhook event.');
-    }
-    return { isNew: true };
   }
 
   async createArticle(input: {

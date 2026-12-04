@@ -8,7 +8,7 @@ const STARTER_PROMPTS = [
   "What is Engr. Daniel's 5-point legislative agenda?",
   'How can I volunteer in Khana or Gokana wards?',
   'What is the plan for clean water and Bori infrastructure?',
-  'How can I donate to support the campaign?',
+  'Where are the upcoming town halls in Khana and Gokana?',
 ];
 
 export const CampaignChatbot: React.FC = () => {

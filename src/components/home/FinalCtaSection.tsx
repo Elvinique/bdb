@@ -3,7 +3,7 @@ import { useCampaign } from '../../context/CampaignContext';
 import { UserPlus, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export const FinalCtaSection: React.FC = () => {
-  const { config, setIsVolunteerModalOpen, setIsDonationModalOpen, navigateTo } = useCampaign();
+  const { config, setIsVolunteerModalOpen, navigateTo } = useCampaign();
 
   return (
     <section
@@ -44,17 +44,9 @@ export const FinalCtaSection: React.FC = () => {
           </button>
 
           <button
-            id="final-cta-donate-btn"
-            onClick={() => setIsDonationModalOpen(true)}
-            className="bg-stone-800 hover:bg-stone-700 text-stone-100 font-bold px-8 py-4 rounded-xl border border-stone-600 hover:border-stone-500 transition flex items-center justify-center text-base active:scale-95"
-          >
-            <span>SUPPORT THE CAMPAIGN</span>
-          </button>
-
-          <button
             id="final-cta-feedback-btn"
             onClick={() => navigateTo('home', 'community-voice-section')}
-            className="bg-transparent hover:bg-stone-800/80 text-emerald-300 hover:text-white font-bold px-6 py-4 rounded-xl border border-emerald-800/80 transition flex items-center gap-2 text-sm"
+            className="bg-stone-800 hover:bg-stone-700 text-emerald-300 hover:text-white font-bold px-8 py-4 rounded-xl border border-stone-600 hover:border-stone-500 transition flex items-center gap-2 text-base active:scale-95"
           >
             <span>JOIN OUR COMMUNITY</span>
             <ArrowRight className="w-4 h-4" />

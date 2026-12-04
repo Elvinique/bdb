@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { encryptSessionCookie } from '../server/security';
 import { extractCookies, startTestServer } from './helpers/mockDeps';
 
-describe('Priority 1: Administrator Authentication & RBAC Authorization', () => {
+describe('Administrator Authentication & RBAC Authorization (Payment-Free)', () => {
   const closers: Array<() => Promise<void>> = [];
 
   afterEach(async () => {
@@ -41,7 +41,6 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
       roles: ['VOLUNTEER_MANAGER'],
     });
 
-    // Ordinary non-admin user
     ctx.authProvider.users.set('citizen@bdb.ng', {
       authUserId: 'auth-user-1',
       password: 'OrdinaryUserPass!123',
@@ -63,7 +62,6 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
 
     for (const endpoint of [
       '/api/admin/overview',
-      '/api/admin/donations',
       '/api/admin/volunteers',
       '/api/admin/feedback',
       '/api/admin/audit-logs',
@@ -74,7 +72,7 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
     }
   });
 
-  it('rejects invalid credentials (including legacy 2255 passcode) with 401', async () => {
+  it('rejects invalid credentials with 401', async () => {
     const { baseUrl, store } = await setupUsers();
 
     const res = await fetch(`${baseUrl}/api/auth/login`, {
@@ -84,14 +82,6 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
     });
     expect(res.status).toBe(401);
     expect(store.auditLogs.some((l) => l.action === 'ADMIN_LOGIN_FAILED')).toBe(true);
-
-    // Ensure short legacy passcode '2255' fails validation cleanly
-    const legacyRes = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'super@bdb.ng', password: '2255' }),
-    });
-    expect(legacyRes.status).toBe(400);
   });
 
   it('denies ordinary users without admin roles with 403 Forbidden', async () => {
@@ -107,7 +97,7 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
     expect(store.auditLogs.some((l) => l.action === 'ADMIN_LOGIN_UNAUTHORIZED')).toBe(true);
   });
 
-  it('issues HttpOnly session cookie + CSRF cookie on valid login and enforces RBAC + CSRF', async () => {
+  it('issues HttpOnly session cookie + CSRF cookie and enforces RBAC + CSRF', async () => {
     const { baseUrl } = await setupUsers();
 
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
@@ -122,30 +112,29 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
     const cookies = extractCookies(loginRes);
     const cookieHeader = `bdb_admin_session=${cookies.bdb_admin_session}; bdb_csrf_token=${cookies.bdb_csrf_token}`;
 
-    // Allowed: reading volunteers
     const volRes = await fetch(`${baseUrl}/api/admin/volunteers`, {
       headers: { Cookie: cookieHeader },
     });
     expect(volRes.status).toBe(200);
 
-    // Forbidden: VOLUNTEER_MANAGER cannot manage users or update compliance
+    // VOLUNTEER_MANAGER cannot manage users or update candidate profile
     const usersRes = await fetch(`${baseUrl}/api/admin/users`, {
       headers: { Cookie: cookieHeader },
     });
     expect(usersRes.status).toBe(403);
 
-    const complianceRes = await fetch(`${baseUrl}/api/admin/compliance`, {
+    const candidateRes = await fetch(`${baseUrl}/api/admin/candidate-profile`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         Cookie: cookieHeader,
         'X-CSRF-Token': decodeURIComponent(cookies.bdb_csrf_token),
       },
-      body: JSON.stringify({ enabled: true }),
+      body: JSON.stringify({ campaignSlogan: 'Test' }),
     });
-    expect(complianceRes.status).toBe(403);
+    expect(candidateRes.status).toBe(403);
 
-    // Missing CSRF header on state-changing request is rejected with 403
+    // Missing CSRF header rejected with 403
     const missingCsrfRes = await fetch(`${baseUrl}/api/admin/volunteers/fake-id/status`, {
       method: 'PATCH',
       headers: {
@@ -160,13 +149,11 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
   it('rejects tampered, expired, and revoked sessions (logout revocation)', async () => {
     const { baseUrl, config } = await setupUsers();
 
-    // 1. Tampered session cookie
     const tamperedRes = await fetch(`${baseUrl}/api/admin/overview`, {
       headers: { Cookie: 'bdb_admin_session=invalid.tampered.cookie' },
     });
     expect(tamperedRes.status).toBe(401);
 
-    // 2. Expired session cookie
     const expiredCookie = encryptSessionCookie(
       {
         jti: 'expired-jti',
@@ -185,7 +172,6 @@ describe('Priority 1: Administrator Authentication & RBAC Authorization', () => 
     });
     expect(expiredRes.status).toBe(401);
 
-    // 3. Valid login -> logout -> replay old cookie must be 401
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

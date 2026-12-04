@@ -7,7 +7,6 @@ export const Footer: React.FC = () => {
   const {
     config,
     navigateTo,
-    setIsDonationModalOpen,
     setIsVolunteerModalOpen,
     setIsLegalModalOpen,
     setLegalModalTab,
@@ -43,7 +42,7 @@ export const Footer: React.FC = () => {
     }
   };
 
-  const openLegal = (tab: 'finance' | 'terms' | 'privacy') => {
+  const openLegal = (tab: 'governance' | 'terms' | 'privacy') => {
     setLegalModalTab(tab);
     setIsLegalModalOpen(true);
   };
@@ -177,8 +176,8 @@ export const Footer: React.FC = () => {
                 </button>
               </li>
               <li><button id="footer-nav-feedback" onClick={() => navigateTo('home', 'community-voice-section')} className="text-stone-400 hover:text-white transition">Voice Your Concern</button></li>
-              <li><button id="footer-nav-donate" onClick={() => setIsDonationModalOpen(true)} className="text-emerald-400 hover:text-emerald-300 font-medium transition flex items-center gap-1.5"><span>Donate to Campaign</span></button></li>
-              <li><button id="footer-nav-transparency" onClick={() => navigateTo('home', 'transparency-section')} className="text-stone-400 hover:text-white transition">Campaign Transparency</button></li>
+              <li><button id="footer-nav-events-rsvp" onClick={() => navigateTo('events', 'events-section')} className="text-emerald-400 hover:text-emerald-300 font-medium transition flex items-center gap-1.5"><span>Attend a Town Hall</span></button></li>
+              <li><button id="footer-nav-transparency" onClick={() => navigateTo('home', 'transparency-section')} className="text-stone-400 hover:text-white transition">Civic Transparency</button></li>
               <li><button id="footer-nav-contact" onClick={() => navigateTo('contact', 'contact-section')} className="text-stone-400 hover:text-white transition">Contact Campaign Office</button></li>
             </ul>
           </div>
@@ -189,12 +188,12 @@ export const Footer: React.FC = () => {
               <span>Legal & Compliance</span>
             </h4>
             <ul className="space-y-2.5 text-sm">
-              <li><button id="footer-legal-finance" onClick={() => openLegal('finance')} className="text-stone-400 hover:text-white transition text-left">Campaign Finance Disclosures</button></li>
-              <li><button id="footer-legal-terms" onClick={() => openLegal('terms')} className="text-stone-400 hover:text-white transition text-left">Donation Terms & Conditions</button></li>
+              <li><button id="footer-legal-governance" onClick={() => openLegal('governance')} className="text-stone-400 hover:text-white transition text-left">Governance & INEC Standards</button></li>
+              <li><button id="footer-legal-terms" onClick={() => openLegal('terms')} className="text-stone-400 hover:text-white transition text-left">Portal Terms of Use</button></li>
               <li><button id="footer-legal-privacy" onClick={() => openLegal('privacy')} className="text-stone-400 hover:text-white transition text-left">Privacy & Data Notice (NDPR)</button></li>
               <li>
                 <span className="text-xs text-stone-500 block pt-1">
-                  Compliant with Nigerian Electoral Act & INEC voluntary campaign contribution guidelines.
+                  Compliant with Nigerian Electoral Act & INEC civic engagement standards.
                 </span>
               </li>
             </ul>

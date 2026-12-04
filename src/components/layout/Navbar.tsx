@@ -26,9 +26,7 @@ export const Navbar: React.FC = () => {
     config,
     activeView,
     navigateTo,
-    setIsDonationModalOpen,
     setIsVolunteerModalOpen,
-    setDonationPresetAmount
   } = useCampaign();
 
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
@@ -86,12 +84,6 @@ export const Navbar: React.FC = () => {
   const handleNavClick = (view: AppView, sectionId?: string) => {
     setMobileMenuOpen(false);
     navigateTo(view, sectionId);
-  };
-
-  const handleDonateClick = () => {
-    setMobileMenuOpen(false);
-    setDonationPresetAmount(10000);
-    setIsDonationModalOpen(true);
   };
 
   const handleVolunteerClick = () => {
@@ -207,23 +199,24 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          {/* Desktop Right Action CTAs (Volunteer & Donate) */}
+          {/* Desktop Right Action CTAs (Community & Volunteer) */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             <button
-              id="nav-secondary-volunteer-btn"
-              onClick={handleVolunteerClick}
+              id="nav-secondary-community-btn"
+              onClick={() => handleNavClick('home', 'community-voice-section')}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-stone-200 hover:text-white bg-stone-800/80 hover:bg-stone-800 border border-stone-700 hover:border-emerald-500/60 transition shadow-sm active:scale-95"
             >
-              <Users className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Volunteer</span>
+              <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Speak Up</span>
             </button>
 
             <button
-              id="nav-primary-donate-btn"
-              onClick={handleDonateClick}
-              className="inline-flex items-center justify-center bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold px-4 py-2 rounded-full text-xs tracking-wider uppercase shadow-lg shadow-emerald-950/60 hover:shadow-emerald-600/30 hover:brightness-110 active:scale-95 transition-all border border-emerald-400/40"
+              id="nav-primary-volunteer-btn"
+              onClick={handleVolunteerClick}
+              className="inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold px-4 py-2 rounded-full text-xs tracking-wider uppercase shadow-lg shadow-emerald-950/60 hover:shadow-emerald-600/30 hover:brightness-110 active:scale-95 transition-all border border-emerald-400/40"
             >
-              <span>DONATE</span>
+              <Users className="w-3.5 h-3.5" />
+              <span>VOLUNTEER</span>
             </button>
           </div>
 
@@ -321,26 +314,26 @@ export const Navbar: React.FC = () => {
                 })}
               </div>
 
-              {/* Action Buttons & Portal Strip (Image 1 style) */}
+              {/* Action Buttons & Portal Strip */}
               <div className="pt-3 pb-2 space-y-2.5">
-                {/* Primary Donate Action */}
-                <button
-                  id="mobile-drawer-donate-btn"
-                  onClick={handleDonateClick}
-                  className="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm shadow-md transition active:scale-98"
-                >
-                  <Heart className="w-4 h-4 text-emerald-200 fill-emerald-200" />
-                  <span>SUPPORT / DONATE TO CAMPAIGN</span>
-                </button>
-
-                {/* Secondary Volunteer Action */}
+                {/* Primary Volunteer Action */}
                 <button
                   id="mobile-drawer-volunteer-btn"
                   onClick={handleVolunteerClick}
+                  className="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm shadow-md transition active:scale-98"
+                >
+                  <HandHeart className="w-4 h-4 text-emerald-200" />
+                  <span>JOIN AS CAMPAIGN VOLUNTEER</span>
+                </button>
+
+                {/* Secondary Community Voice Action */}
+                <button
+                  id="mobile-drawer-community-btn"
+                  onClick={() => handleNavClick('home', 'community-voice-section')}
                   className="w-full bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm border border-stone-300 transition active:scale-98"
                 >
-                  <HandHeart className="w-4 h-4 text-emerald-700" />
-                  <span>Join as Campaign Volunteer</span>
+                  <MessageSquare className="w-4 h-4 text-emerald-700" />
+                  <span>Share a Community Concern</span>
                 </button>
 
                 {/* Discreet Campaign Staff Portal link */}

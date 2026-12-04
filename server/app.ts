@@ -10,28 +10,17 @@ import {
   type AuthProvider,
 } from './auth';
 import type { ServerConfig } from './env';
-import { HttpFlutterwaveGateway, type FlutterwaveGateway } from './flutterwave';
 import { OfficialGeminiChatService, type GeminiChatService } from './gemini';
-import {
-  generateReference,
-  getClientIp,
-  sanitizeProviderMetadata,
-  SlidingWindowRateLimiter,
-} from './security';
+import { generateReference, getClientIp, SlidingWindowRateLimiter } from './security';
 import { StoreError, SupabaseCampaignStore, type CampaignStore } from './store';
-import type { PaymentStatus } from './types';
 import {
   adminArticleSchema,
   adminCandidateUpdateSchema,
-  adminComplianceUpdateSchema,
-  adminDonationStatusSchema,
   adminFeedbackStatusSchema,
   adminRoleAssignSchema,
   adminVolunteerStatusSchema,
   chatSchema,
   contactSchema,
-  donationInitSchema,
-  donationVerifySchema,
   eventRsvpSchema,
   feedbackSchema,
   loginSchema,
@@ -43,7 +32,6 @@ export interface AppDependencies {
   config: ServerConfig;
   store?: CampaignStore;
   authProvider?: AuthProvider;
-  flutterwave?: FlutterwaveGateway;
   gemini?: GeminiChatService;
 }
 
@@ -86,13 +74,6 @@ export function createApp(deps: AppDependencies) {
   const { config } = deps;
   const store = deps.store ?? new SupabaseCampaignStore(config);
   const authProvider = deps.authProvider ?? new SupabaseAuthProvider(config);
-  const flutterwave =
-    deps.flutterwave ??
-    new HttpFlutterwaveGateway({
-      publicKey: config.flwPublicKey,
-      secretKey: config.flwSecretKey,
-      webhookHash: config.flwWebhookHash,
-    });
   const gemini =
     deps.gemini ?? new OfficialGeminiChatService(config.geminiApiKey, config.geminiModel);
 
@@ -109,23 +90,21 @@ export function createApp(deps: AppDependencies) {
     app.set('trust proxy', 1);
   }
 
-  // Security Headers
+  // Security Headers (no third-party payment script/frame allowances)
   app.use(
     helmet({
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", 'https://checkout.flutterwave.com'],
+          scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
           imgSrc: ["'self'", 'data:', 'https:'],
           connectSrc: [
             "'self'",
-            'https://api.flutterwave.com',
-            'https://checkout.flutterwave.com',
             ...(config.supabaseUrl ? [config.supabaseUrl] : []),
           ],
-          frameSrc: ["'self'", 'https://checkout.flutterwave.com', 'https://*.flutterwave.com'],
+          frameSrc: ["'self'"],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           frameAncestors: ["'none'"],
@@ -140,7 +119,6 @@ export function createApp(deps: AppDependencies) {
     cors({
       origin(origin, callback) {
         if (!origin) {
-          // Same-origin, curl, or server-to-server webhook request
           return callback(null, true);
         }
         if (config.allowedOrigins.includes(origin)) {
@@ -150,77 +128,33 @@ export function createApp(deps: AppDependencies) {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key'],
+      allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
     })
   );
 
   app.use(cookieParser());
   app.use(express.json({ limit: '100kb' }));
 
-  // Global rate limit for /api except verified webhook endpoint
-  app.use('/api', (req, res, next) => {
-    if (req.path === '/webhooks/flutterwave') {
-      return next();
-    }
-    return applyRateLimit(
+  app.use(
+    '/api',
+    applyRateLimit(
       globalApiLimiter,
       (r) => getClientIp(r),
       'Too many requests. Please slow down and try again shortly.'
-    )(req, res, next);
-  });
+    )
+  );
 
   // ---------------------------------------------------------------------------
-  // HEALTH & PUBLIC CONFIGURATION
+  // HEALTH & PUBLIC CIVIC DATA
   // ---------------------------------------------------------------------------
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
       environment: config.nodeEnv,
-      paymentEnvironment: config.paymentEnvironment,
       databaseConfigured: store.isConfigured(),
       authConfigured: authProvider.isConfigured(),
       aiConfigured: gemini.isConfigured(),
     });
-  });
-
-  app.get('/api/fundraising/config', async (_req, res, next) => {
-    try {
-      const cfg = await store.getAuthoritativeFundraisingConfig();
-      res.json({
-        success: true,
-        config: cfg,
-      });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // Backwards-compatible alias for existing clients
-  app.get('/api/compliance/config', async (_req, res, next) => {
-    try {
-      const cfg = await store.getAuthoritativeFundraisingConfig();
-      res.json(cfg);
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  app.get('/api/payments/config', async (_req, res, next) => {
-    try {
-      const cfg = await store.getAuthoritativeFundraisingConfig();
-      res.json({
-        provider: cfg.paymentProvider,
-        environment: cfg.paymentEnvironment,
-        testMode: cfg.testMode,
-        enabled: cfg.enabled,
-        publicKey: cfg.publicKey,
-        currency: 'NGN',
-        status: cfg.providerConfigured ? 'CONFIGURED' : 'UNCONFIGURED',
-        unavailableReason: cfg.unavailableReason,
-      });
-    } catch (err) {
-      next(err);
-    }
   });
 
   app.get('/api/transparency', async (_req, res, next) => {
@@ -234,8 +168,7 @@ export function createApp(deps: AppDependencies) {
 
   app.get('/api/public/bootstrap', async (_req, res, next) => {
     try {
-      const [fundraisingConfig, transparency, events, articles, candidateProfile] = await Promise.all([
-        store.getAuthoritativeFundraisingConfig(),
+      const [transparency, events, articles, candidateProfile] = await Promise.all([
         store.getPublicTransparencyTotals(),
         store.getPublicEvents(),
         store.getPublicArticles(),
@@ -244,7 +177,6 @@ export function createApp(deps: AppDependencies) {
       res.json({
         success: true,
         databaseConfigured: store.isConfigured(),
-        fundraisingConfig,
         transparency,
         events,
         articles,
@@ -256,7 +188,7 @@ export function createApp(deps: AppDependencies) {
   });
 
   // ---------------------------------------------------------------------------
-  // AUTHENTICATION & SESSION MANAGEMENT (PRIORITY 1)
+  // AUTHENTICATION & SESSION MANAGEMENT
   // ---------------------------------------------------------------------------
   app.get('/api/auth/session', async (req, res) => {
     try {
@@ -620,473 +552,6 @@ export function createApp(deps: AppDependencies) {
   );
 
   // ---------------------------------------------------------------------------
-  // FLUTTERWAVE DONATIONS — SERVER-CONTROLLED INITIALIZATION, VERIFICATION & WEBHOOK
-  // ---------------------------------------------------------------------------
-  app.post(
-    '/api/donations/initialize',
-    applyRateLimit(formLimiter, getClientIp, 'Too many payment initialization requests. Please wait.'),
-    async (req, res, next) => {
-      try {
-        const parsed = validateBody(donationInitSchema, req.body);
-        if (!parsed.ok) {
-          return res.status(400).json({ success: false, error: parsed.error });
-        }
-
-        const authCfg = await store.getAuthoritativeFundraisingConfig();
-        if (!authCfg.enabled) {
-          return res.status(403).json({
-            success: false,
-            error:
-              authCfg.unavailableReason ||
-              'Campaign fundraising is currently disabled pending compliance approval.',
-          });
-        }
-
-        if (parsed.data.amount < authCfg.minAmountNgn) {
-          return res.status(422).json({
-            success: false,
-            error: `Minimum voluntary contribution is ₦${authCfg.minAmountNgn.toLocaleString()}.`,
-          });
-        }
-        if (parsed.data.amount > authCfg.maxAmountNgn) {
-          return res.status(422).json({
-            success: false,
-            error: `Contribution exceeds individual statutory limit of ₦${authCfg.maxAmountNgn.toLocaleString()} under the Electoral Act 2022.`,
-          });
-        }
-
-        const headerIdemp =
-          typeof req.headers['idempotency-key'] === 'string'
-            ? req.headers['idempotency-key'].trim()
-            : undefined;
-        const idempotencyKey = parsed.data.idempotencyKey || headerIdemp || null;
-
-        if (idempotencyKey) {
-          const existing = await store.findDonationByIdempotencyKey(idempotencyKey);
-          if (existing) {
-            if (
-              existing.email.toLowerCase() === parsed.data.email.toLowerCase() &&
-              existing.amount === parsed.data.amount &&
-              (existing.paymentStatus === 'pending' || existing.paymentStatus === 'processing')
-            ) {
-              return res.status(200).json({
-                success: true,
-                idempotentReplay: true,
-                reference: existing.reference,
-                amount: existing.amount,
-                currency: existing.currency,
-                environment: existing.environment,
-                testMode: existing.environment === 'test',
-                publicKey: authCfg.publicKey,
-                donorName: existing.donorName,
-                email: existing.email,
-                paymentMethod: existing.paymentMethod,
-              });
-            }
-            return res.status(409).json({
-              success: false,
-              error: 'Idempotency key already used for a different or completed transaction.',
-            });
-          }
-        }
-
-        const reference = generateReference('TX-BDB-FLW');
-        const created = await store.createDonation({
-          reference,
-          donorName: parsed.data.donorName,
-          email: parsed.data.email,
-          phone: parsed.data.phone || null,
-          amount: parsed.data.amount,
-          currency: 'NGN',
-          frequency: parsed.data.frequency,
-          lga: parsed.data.lga || null,
-          state: parsed.data.state || 'Rivers State',
-          paymentMethod: parsed.data.paymentMethod,
-          environment: authCfg.paymentEnvironment,
-          idempotencyKey,
-        });
-
-        const paymentOptionsMap: Record<string, string> = {
-          card: 'card',
-          transfer: 'banktransfer,card',
-          ussd: 'ussd,card',
-        };
-
-        const hostedInit = await flutterwave.initializeHostedPayment({
-          reference: created.reference,
-          amount: created.amount,
-          currency: created.currency,
-          email: created.email,
-          name: created.donorName,
-          phone: created.phone || undefined,
-          redirectUrl: `${config.appUrl}/?tx_ref=${encodeURIComponent(created.reference)}`,
-          paymentOptions: paymentOptionsMap[parsed.data.paymentMethod] || 'card,banktransfer,ussd',
-        });
-
-        await store.updateDonationVerification(created.id, {
-          paymentStatus: 'processing',
-          verificationStatus: 'unverified',
-          status: 'PROCESSING',
-        });
-
-        await store.appendAuditLog({
-          actor: created.donorName,
-          role: 'PUBLIC',
-          action: 'DONATION_INITIALIZED',
-          resource: 'DONATIONS',
-          resourceId: created.reference,
-          details: `Initialized ₦${created.amount.toLocaleString()} (${created.environment} mode).`,
-        });
-
-        return res.status(201).json({
-          success: true,
-          reference: created.reference,
-          amount: created.amount,
-          currency: created.currency,
-          environment: created.environment,
-          testMode: created.environment === 'test',
-          publicKey: authCfg.publicKey,
-          authorizationUrl: hostedInit.authorizationUrl,
-          donorName: created.donorName,
-          email: created.email,
-          paymentMethod: created.paymentMethod,
-          message: 'Donation initialized in pending state. Server verification required upon checkout completion.',
-        });
-      } catch (err) {
-        return next(err);
-      }
-    }
-  );
-
-  app.post(
-    '/api/donations/verify',
-    applyRateLimit(formLimiter, getClientIp, 'Too many verification requests. Please wait.'),
-    async (req, res, next) => {
-      try {
-        const parsed = validateBody(donationVerifySchema, req.body);
-        if (!parsed.ok) {
-          return res.status(400).json({ success: false, error: parsed.error });
-        }
-
-        const { reference, transactionId } = parsed.data;
-        const donation = await store.findDonationByReference(reference);
-        if (!donation) {
-          return res.status(404).json({
-            success: false,
-            error: 'Donation reference was not found.',
-          });
-        }
-
-        // Duplicate transaction ID guard across different donations
-        const existingTxOwner = await store.findDonationByFlwTransactionId(transactionId);
-        if (existingTxOwner && existingTxOwner.id !== donation.id) {
-          await store.appendAuditLog({
-            actor: 'PAYMENT_VERIFIER',
-            role: 'SYSTEM',
-            action: 'DUPLICATE_TRANSACTION_ID_REJECTED',
-            resource: 'DONATIONS',
-            resourceId: reference,
-            details: `Transaction ID ${transactionId} already linked to ${existingTxOwner.reference}.`,
-            status: 'FLAGGED',
-          });
-          return res.status(409).json({
-            success: false,
-            error: 'Flutterwave transaction ID has already been claimed by another donation.',
-          });
-        }
-
-        // Idempotent replay if already verified with the exact same transaction ID
-        if (donation.paymentStatus === 'successful' && donation.verificationStatus === 'verified') {
-          if (donation.flwTransactionId === transactionId) {
-            return res.status(200).json({
-              success: true,
-              alreadyVerified: true,
-              donation: {
-                id: donation.id,
-                reference: donation.reference,
-                donorName: donation.donorName,
-                amount: donation.amount,
-                currency: donation.currency,
-                paymentMethod: donation.paymentMethod,
-                paymentStatus: donation.paymentStatus,
-                verificationStatus: donation.verificationStatus,
-                environment: donation.environment,
-                verifiedAt: donation.verifiedAt,
-              },
-            });
-          }
-          return res.status(409).json({
-            success: false,
-            error: 'This donation reference has already been verified with a different transaction ID.',
-          });
-        }
-
-        if (!flutterwave.isConfigured()) {
-          return res.status(503).json({
-            success: false,
-            error: 'Flutterwave server verification credentials are not configured.',
-          });
-        }
-
-        const verification = await flutterwave.verifyTransaction(transactionId);
-        if (!verification.ok || !verification.data) {
-          await store.appendAuditLog({
-            actor: 'PAYMENT_VERIFIER',
-            role: 'SYSTEM',
-            action: 'PAYMENT_VERIFICATION_API_ERROR',
-            resource: 'DONATIONS',
-            resourceId: reference,
-            details: verification.errorMessage || 'Flutterwave API error',
-            status: 'FLAGGED',
-          });
-          return res.status(502).json({
-            success: false,
-            error: verification.errorMessage || 'Unable to verify transaction with Flutterwave.',
-          });
-        }
-
-        const tx = verification.data;
-        const providerStatus = String(tx.status || '').toLowerCase();
-
-        if (providerStatus !== 'successful') {
-          const nextStatus: PaymentStatus =
-            providerStatus === 'cancelled' ? 'cancelled' : 'failed';
-          await store.updateDonationVerification(donation.id, {
-            paymentStatus: nextStatus,
-            verificationStatus: 'failed',
-            status: nextStatus === 'cancelled' ? 'CANCELLED' : 'FAILED',
-            flwTransactionId: String(tx.id),
-            flwRef: tx.flw_ref || null,
-            providerMetadata: sanitizeProviderMetadata(tx as unknown as Record<string, unknown>),
-          });
-          await store.appendAuditLog({
-            actor: 'PAYMENT_VERIFIER',
-            role: 'SYSTEM',
-            action: 'DONATION_PAYMENT_NOT_SUCCESSFUL',
-            resource: 'DONATIONS',
-            resourceId: reference,
-            details: `Flutterwave returned status "${tx.status}".`,
-            status: 'FLAGGED',
-          });
-          return res.status(422).json({
-            success: false,
-            error: `Payment was not successful (provider status: ${tx.status}).`,
-          });
-        }
-
-        // Strict validation against original donation record
-        const txRefMatches = tx.tx_ref === donation.reference;
-        const amountMatches = Number(tx.amount) === Number(donation.amount);
-        const currencyMatches =
-          String(tx.currency || '').toUpperCase() === donation.currency.toUpperCase();
-
-        if (!txRefMatches || !amountMatches || !currencyMatches) {
-          await store.updateDonationVerification(donation.id, {
-            paymentStatus: 'failed',
-            verificationStatus: 'mismatch',
-            status: 'REVIEW_REQUIRED',
-            flwTransactionId: String(tx.id),
-            flwRef: tx.flw_ref || null,
-            complianceChecked: false,
-            providerMetadata: sanitizeProviderMetadata(tx as unknown as Record<string, unknown>),
-          });
-          await store.appendAuditLog({
-            actor: 'PAYMENT_VERIFIER',
-            role: 'SYSTEM',
-            action: 'DONATION_VERIFICATION_MISMATCH',
-            resource: 'DONATIONS',
-            resourceId: reference,
-            details: `Mismatch detected: expected (${donation.reference}, ${donation.amount} ${donation.currency}), received (${tx.tx_ref}, ${tx.amount} ${tx.currency}).`,
-            status: 'FLAGGED',
-          });
-          return res.status(422).json({
-            success: false,
-            error: 'Transaction verification failed due to reference, amount, or currency mismatch.',
-          });
-        }
-
-        const verifiedAt = new Date().toISOString();
-        const updated = await store.updateDonationVerification(donation.id, {
-          paymentStatus: 'successful',
-          verificationStatus: 'verified',
-          status: 'VERIFIED',
-          flwTransactionId: String(tx.id),
-          flwRef: tx.flw_ref || null,
-          verifiedAt,
-          complianceChecked: true,
-          providerMetadata: sanitizeProviderMetadata(tx as unknown as Record<string, unknown>),
-        });
-
-        await store.appendAuditLog({
-          actor: updated.donorName,
-          role: 'SYSTEM',
-          action: 'DONATION_VERIFIED',
-          resource: 'DONATIONS',
-          resourceId: updated.reference,
-          details: `Verified ₦${updated.amount.toLocaleString()} (${updated.environment}) via Flutterwave TX ${updated.flwTransactionId}.`,
-          status: 'SUCCESS',
-        });
-
-        return res.status(200).json({
-          success: true,
-          donation: {
-            id: updated.id,
-            reference: updated.reference,
-            donorName: updated.donorName,
-            amount: updated.amount,
-            currency: updated.currency,
-            paymentMethod: updated.paymentMethod,
-            paymentStatus: updated.paymentStatus,
-            verificationStatus: updated.verificationStatus,
-            environment: updated.environment,
-            verifiedAt: updated.verifiedAt,
-          },
-        });
-      } catch (err) {
-        return next(err);
-      }
-    }
-  );
-
-  app.post('/api/webhooks/flutterwave', async (req, res, next) => {
-    try {
-      const verifHash = req.header('verif-hash');
-      if (!flutterwave.verifyWebhookSignature(verifHash)) {
-        await store.appendAuditLog({
-          actor: 'FLUTTERWAVE_WEBHOOK',
-          role: 'SYSTEM',
-          action: 'WEBHOOK_INVALID_SIGNATURE',
-          resource: 'DONATIONS',
-          details: 'Rejected Flutterwave webhook with missing or invalid verif-hash.',
-          status: 'FLAGGED',
-        });
-        return res.status(401).json({ success: false, error: 'Invalid webhook signature.' });
-      }
-
-      const body = (req.body || {}) as Record<string, any>;
-      const eventType = String(body.event || 'unknown');
-      const data = (body.data || {}) as Record<string, any>;
-      const txRef = typeof data.tx_ref === 'string' ? data.tx_ref : null;
-      const flwTxId = data.id !== undefined && data.id !== null ? String(data.id) : null;
-
-      if (!txRef || !flwTxId) {
-        return res.status(400).json({ success: false, error: 'Malformed Flutterwave webhook payload.' });
-      }
-
-      const eventKey = `${eventType}:${flwTxId}:${String(data.status || '')}`;
-      const recorded = await store.recordWebhookEventIfNew({
-        provider: 'flutterwave',
-        eventKey,
-        eventType,
-        txRef,
-        flwTransactionId: flwTxId,
-        processingStatus: 'received',
-        payloadSummary: sanitizeProviderMetadata(data),
-      });
-
-      if (!recorded.isNew) {
-        return res.status(200).json({ received: true, duplicate: true });
-      }
-
-      const donation = await store.findDonationByReference(txRef);
-      if (!donation) {
-        await store.appendAuditLog({
-          actor: 'FLUTTERWAVE_WEBHOOK',
-          role: 'SYSTEM',
-          action: 'WEBHOOK_UNKNOWN_REFERENCE',
-          resource: 'DONATIONS',
-          resourceId: txRef,
-          details: `Received ${eventType} for unknown reference.`,
-          status: 'FLAGGED',
-        });
-        return res.status(200).json({ received: true, ignored: true });
-      }
-
-      if (eventType === 'refund.completed') {
-        await store.updateDonationVerification(donation.id, {
-          paymentStatus: 'refunded',
-          verificationStatus: donation.verificationStatus,
-          status: 'REFUNDED',
-          refundedAt: new Date().toISOString(),
-          providerMetadata: sanitizeProviderMetadata(data),
-        });
-        await store.appendAuditLog({
-          actor: 'FLUTTERWAVE_WEBHOOK',
-          role: 'SYSTEM',
-          action: 'DONATION_REFUNDED',
-          resource: 'DONATIONS',
-          resourceId: txRef,
-          details: `Refund processed for Flutterwave TX ${flwTxId}.`,
-          status: 'SUCCESS',
-        });
-        return res.status(200).json({ received: true, status: 'refunded' });
-      }
-
-      // Never trust webhook body alone: independently verify with Flutterwave API
-      const verify = await flutterwave.verifyTransaction(flwTxId);
-      if (!verify.ok || !verify.data) {
-        return res.status(502).json({
-          success: false,
-          error: 'Failed to independently verify webhook transaction with Flutterwave.',
-        });
-      }
-
-      const tx = verify.data;
-      const providerStatus = String(tx.status || '').toLowerCase();
-
-      if (
-        providerStatus === 'successful' &&
-        tx.tx_ref === donation.reference &&
-        Number(tx.amount) === Number(donation.amount) &&
-        String(tx.currency || '').toUpperCase() === donation.currency.toUpperCase()
-      ) {
-        await store.updateDonationVerification(donation.id, {
-          paymentStatus: 'successful',
-          verificationStatus: 'verified',
-          status: 'VERIFIED',
-          flwTransactionId: String(tx.id),
-          flwRef: tx.flw_ref || null,
-          verifiedAt: donation.verifiedAt || new Date().toISOString(),
-          complianceChecked: true,
-          providerMetadata: sanitizeProviderMetadata(tx as unknown as Record<string, unknown>),
-        });
-        await store.appendAuditLog({
-          actor: 'FLUTTERWAVE_WEBHOOK',
-          role: 'SYSTEM',
-          action: 'DONATION_WEBHOOK_VERIFIED',
-          resource: 'DONATIONS',
-          resourceId: txRef,
-          details: `Independently verified ₦${donation.amount.toLocaleString()} via webhook.`,
-          status: 'SUCCESS',
-        });
-      } else {
-        const failedStatus: PaymentStatus = providerStatus === 'cancelled' ? 'cancelled' : 'failed';
-        await store.updateDonationVerification(donation.id, {
-          paymentStatus: failedStatus,
-          verificationStatus: providerStatus === 'successful' ? 'mismatch' : 'failed',
-          status: providerStatus === 'successful' ? 'REVIEW_REQUIRED' : 'FAILED',
-          flwTransactionId: String(tx.id),
-          flwRef: tx.flw_ref || null,
-          providerMetadata: sanitizeProviderMetadata(tx as unknown as Record<string, unknown>),
-        });
-        await store.appendAuditLog({
-          actor: 'FLUTTERWAVE_WEBHOOK',
-          role: 'SYSTEM',
-          action: 'DONATION_WEBHOOK_FAILED_OR_MISMATCH',
-          resource: 'DONATIONS',
-          resourceId: txRef,
-          details: `Webhook verification resulted in status "${providerStatus}".`,
-          status: 'FLAGGED',
-        });
-      }
-
-      return res.status(200).json({ received: true });
-    } catch (err) {
-      return next(err);
-    }
-  });
-
-  // ---------------------------------------------------------------------------
   // GEMINI AI HELPDESK (SERVER-SIDE ONLY)
   // ---------------------------------------------------------------------------
   app.post(
@@ -1140,102 +605,22 @@ export function createApp(deps: AppDependencies) {
     sessionManager.requirePermission('overview:read'),
     async (_req, res, next) => {
       try {
-        const [donations, volunteers, feedback, events, transparency, fundraisingConfig] =
-          await Promise.all([
-            store.listDonations(),
-            store.listVolunteers(),
-            store.listFeedback(),
-            store.getPublicEvents(),
-            store.getPublicTransparencyTotals(),
-            store.getAuthoritativeFundraisingConfig(),
-          ]);
+        const [volunteers, feedback, events, transparency] = await Promise.all([
+          store.listVolunteers(),
+          store.listFeedback(),
+          store.getPublicEvents(),
+          store.getPublicTransparencyTotals(),
+        ]);
 
         res.json({
           success: true,
           counts: {
-            totalDonations: donations.length,
-            verifiedProductionDonations: donations.filter(
-              (d) =>
-                d.paymentStatus === 'successful' &&
-                d.verificationStatus === 'verified' &&
-                d.environment === 'production'
-            ).length,
-            verifiedTestDonations: donations.filter(
-              (d) =>
-                d.paymentStatus === 'successful' &&
-                d.verificationStatus === 'verified' &&
-                d.environment === 'test'
-            ).length,
             volunteers: volunteers.length,
             feedback: feedback.length,
             events: events.length,
           },
           transparency,
-          fundraisingConfig,
         });
-      } catch (err) {
-        next(err);
-      }
-    }
-  );
-
-  adminRouter.get(
-    '/donations',
-    sessionManager.requirePermission('donations:read'),
-    async (req, res, next) => {
-      try {
-        const envParam = req.query.environment;
-        const envFilter =
-          envParam === 'test' || envParam === 'production' ? envParam : undefined;
-        const donations = await store.listDonations(envFilter);
-        res.json({ success: true, data: donations });
-      } catch (err) {
-        next(err);
-      }
-    }
-  );
-
-  adminRouter.patch(
-    '/donations/:id/status',
-    sessionManager.requirePermission('donations:write'),
-    async (req: AuthenticatedRequest, res, next) => {
-      try {
-        const parsed = validateBody(adminDonationStatusSchema, req.body);
-        if (!parsed.ok) return res.status(400).json({ success: false, error: parsed.error });
-        const updated = await store.updateDonationStatusAdmin(
-          String(req.params.id),
-          parsed.data.paymentStatus
-        );
-        await store.appendAuditLog({
-          actor: req.authUser!.email,
-          role: req.authUser!.roles[0],
-          action: 'DONATION_STATUS_ADMIN_UPDATE',
-          resource: 'DONATIONS',
-          resourceId: updated.reference,
-          details: `Updated paymentStatus to ${updated.paymentStatus}${parsed.data.note ? `: ${parsed.data.note}` : ''}`,
-          status: 'SUCCESS',
-        });
-        res.json({ success: true, data: updated });
-      } catch (err) {
-        next(err);
-      }
-    }
-  );
-
-  adminRouter.post(
-    '/transparency/recalculate',
-    sessionManager.requirePermission('donations:write'),
-    async (req: AuthenticatedRequest, res, next) => {
-      try {
-        const totals = await store.getPublicTransparencyTotals();
-        await store.appendAuditLog({
-          actor: req.authUser!.email,
-          role: req.authUser!.roles[0],
-          action: 'TRANSPARENCY_RECALCULATED',
-          resource: 'FINANCE_CONFIG',
-          details: `Recalculated public totals: ₦${totals.totalContributionsAmount} (${totals.supporterCount} donors).`,
-        });
-        res.json({ success: true, data: totals });
       } catch (err) {
         next(err);
       }
@@ -1452,41 +837,6 @@ export function createApp(deps: AppDependencies) {
   );
 
   adminRouter.get(
-    '/compliance',
-    sessionManager.requirePermission('compliance:read'),
-    async (_req, res, next) => {
-      try {
-        const cfg = await store.getAuthoritativeFundraisingConfig();
-        res.json({ success: true, data: cfg });
-      } catch (err) {
-        next(err);
-      }
-    }
-  );
-
-  adminRouter.patch(
-    '/compliance',
-    sessionManager.requirePermission('compliance:write'),
-    async (req: AuthenticatedRequest, res, next) => {
-      try {
-        const parsed = validateBody(adminComplianceUpdateSchema, req.body);
-        if (!parsed.ok) return res.status(400).json({ success: false, error: parsed.error });
-        const updated = await store.updateComplianceConfig(parsed.data);
-        await store.appendAuditLog({
-          actor: req.authUser!.email,
-          role: req.authUser!.roles[0],
-          action: 'COMPLIANCE_CONFIG_UPDATED',
-          resource: 'FINANCE_CONFIG',
-          details: `enabled=${updated.dbEnabled}, complianceApproved=${updated.complianceApproved}`,
-        });
-        res.json({ success: true, data: updated });
-      } catch (err) {
-        next(err);
-      }
-    }
-  );
-
-  adminRouter.get(
     '/audit-logs',
     sessionManager.requirePermission('audit:read'),
     async (req, res, next) => {
@@ -1551,7 +901,7 @@ export function createApp(deps: AppDependencies) {
     });
   });
 
-  // Central error handler (never expose internal stack traces or raw DB error details)
+  // Central error handler
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof StoreError) {
       return res.status(err.statusCode).json({
