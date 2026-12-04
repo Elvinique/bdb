@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { GALLERY_ITEMS } from '../../config/campaignConfig';
-import { Camera, MapPin, Calendar, Image as ImageIcon } from 'lucide-react';
+import { Camera, MapPin } from 'lucide-react';
 import { CollapsibleSection } from '../common/CollapsibleSection';
 
 export const GallerySection: React.FC = () => {

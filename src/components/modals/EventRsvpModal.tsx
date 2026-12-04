@@ -35,11 +35,13 @@ export const EventRsvpModal: React.FC = () => {
         seats,
       });
       setConfirmedPass(result.passCode);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
-          : err?.message || 'Could not confirm your reservation. Please retry.';
+          : err instanceof Error
+            ? err.message
+            : 'Could not confirm your reservation. Please retry.';
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);

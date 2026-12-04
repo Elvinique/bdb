@@ -27,6 +27,12 @@ export const CampaignChatbot: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const messageSeqRef = useRef(0);
+
+  const nextMessageId = (prefix: string) => {
+    messageSeqRef.current += 1;
+    return `${prefix}-${messageSeqRef.current}`;
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -44,7 +50,7 @@ export const CampaignChatbot: React.FC = () => {
     if (!messageText || isLoading) return;
 
     const userMessage: ChatMessage = {
-      id: `user-${Date.now()}`,
+      id: nextMessageId('user'),
       role: 'user',
       text: messageText,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -67,7 +73,7 @@ export const CampaignChatbot: React.FC = () => {
       });
 
       const modelReply: ChatMessage = {
-        id: `model-${Date.now()}`,
+        id: nextMessageId('model'),
         role: 'model',
         text: data.text,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -82,7 +88,7 @@ export const CampaignChatbot: React.FC = () => {
       setMessages((prev) => [
         ...prev,
         {
-          id: `notice-${Date.now()}`,
+          id: nextMessageId('notice'),
           role: 'model',
           text: `Service Notice: ${notice}`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),

@@ -31,11 +31,13 @@ export const Footer: React.FC = () => {
       await subscribeNewsletter(newsletterEmail.trim());
       setSubscribed(true);
       setNewsletterEmail('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
-          : err?.message || 'Unable to subscribe right now. Please try again.';
+          : err instanceof Error
+            ? err.message
+            : 'Unable to subscribe right now. Please try again.';
       notify('Subscription Failed', msg, 'warning');
     } finally {
       setIsSubscribing(false);

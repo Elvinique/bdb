@@ -75,14 +75,19 @@ describe('Payment & Donation Complete Removal Verification', () => {
     expect(health.paymentEnvironment).toBeUndefined();
     expect(health.paymentProvider).toBeUndefined();
 
-    const transparency = (await (await fetch(`${ctx.baseUrl}/api/transparency`)).json()) as any;
+    const transparency = (await (await fetch(`${ctx.baseUrl}/api/transparency`)).json()) as {
+      data: Record<string, unknown>;
+    };
     expect(transparency.data.totalContributionsAmount).toBeUndefined();
     expect(transparency.data.supporterCount).toBeUndefined();
     expect(transparency.data.excludesTestTransactions).toBeUndefined();
     expect(typeof transparency.data.activeVolunteers).toBe('number');
     expect(typeof transparency.data.eventsCompleted).toBe('number');
 
-    const bootstrap = (await (await fetch(`${ctx.baseUrl}/api/public/bootstrap`)).json()) as any;
+    const bootstrap = (await (await fetch(`${ctx.baseUrl}/api/public/bootstrap`)).json()) as {
+      fundraisingConfig?: unknown;
+      transparency: Record<string, unknown>;
+    };
     expect(bootstrap.fundraisingConfig).toBeUndefined();
     expect(bootstrap.transparency.totalContributionsAmount).toBeUndefined();
   });

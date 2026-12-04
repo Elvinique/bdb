@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 export const GreenChamberMandateSection: React.FC = () => {
-  const { config, navigateTo } = useCampaign();
+  const { navigateTo } = useCampaign();
 
   return (
     <section

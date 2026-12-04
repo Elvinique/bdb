@@ -1,7 +1,6 @@
 import React from 'react';
 import { useCampaign } from '../../context/CampaignContext';
 import { LEGISLATIVE_PRIORITIES } from '../../config/campaignConfig';
-import { LegislativePriority } from '../../types';
 import { CollapsibleSection } from '../common/CollapsibleSection';
 import {
   GraduationCap,

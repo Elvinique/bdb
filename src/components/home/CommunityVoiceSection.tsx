@@ -63,11 +63,13 @@ export const CommunityVoiceSection: React.FC = () => {
       setWard('');
       setCommunity('');
       setMessage('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
-          : err?.message || 'Unable to submit feedback right now. Your input has been preserved.';
+          : err instanceof Error
+            ? err.message
+            : 'Unable to submit feedback right now. Your input has been preserved.';
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);

@@ -78,11 +78,13 @@ export const VolunteerModal: React.FC = () => {
       setWard('');
       setCommunity('');
       setSkills('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
-          : err?.message || 'Could not save volunteer registration. Please try again.';
+          : err instanceof Error
+            ? err.message
+            : 'Could not save volunteer registration. Please try again.';
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
@@ -324,7 +326,11 @@ export const VolunteerModal: React.FC = () => {
                     id="vol-avail"
                     value={availability}
                     disabled={isSubmitting}
-                    onChange={(e: any) => setAvailability(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                      setAvailability(
+                        e.target.value as 'Weekends' | 'Weekdays' | 'Flexible' | 'Full-time'
+                      )
+                    }
                     className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     <option value="Weekends">Weekends Only</option>

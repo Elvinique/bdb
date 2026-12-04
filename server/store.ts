@@ -190,11 +190,13 @@ export class SupabaseCampaignStore implements CampaignStore {
 
   async getProfileWithRolesByAuthUser(authUserId: string, email?: string): Promise<ProfileWithRoles | null> {
     const db = this.db();
-    let { data: profile, error } = await db
+    const { data: initialProfile, error } = await db
       .from('profiles')
       .select('id, auth_user_id, email, full_name, is_active')
       .eq('auth_user_id', authUserId)
       .maybeSingle();
+
+    let profile = initialProfile;
 
     if (error) handlePgError(error, 'Failed to query administrator profile.');
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
 import {
   LayoutDashboard,
@@ -29,6 +29,7 @@ export const AdminDashboard: React.FC = () => {
     updateVolunteerStatus,
     events,
     transparencyData,
+    adminOverviewCounts,
     refreshAdminData,
     isAdminDataLoading,
     auditLogs,
@@ -37,24 +38,65 @@ export const AdminDashboard: React.FC = () => {
     notify,
   } = useCampaign();
 
+  const userRoles = adminUser?.roles || [];
+  const hasAnyRole = (...allowed: string[]) => userRoles.some((r) => allowed.includes(r));
+  const canReadFeedback = hasAnyRole('SUPER_ADMIN', 'CAMPAIGN_ADMIN', 'CONTENT_MANAGER', 'COMMUNICATIONS_MANAGER');
+  const canReadVolunteers = hasAnyRole('SUPER_ADMIN', 'CAMPAIGN_ADMIN', 'VOLUNTEER_MANAGER');
+  const canReadAudit = hasAnyRole('SUPER_ADMIN', 'CAMPAIGN_ADMIN', 'COMPLIANCE_OFFICER');
+  const canWriteCandidate = hasAnyRole('SUPER_ADMIN', 'CAMPAIGN_ADMIN', 'CONTENT_MANAGER');
+
+  const availableTabs: Array<{
+    id: 'overview' | 'concerns' | 'volunteers' | 'audit' | 'settings';
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'overview', label: 'Executive Dashboard', icon: LayoutDashboard },
+    ...(canReadFeedback
+      ? [{ id: 'concerns' as const, label: `Community Voice (${feedbackList.length})`, icon: MessageSquare }]
+      : []),
+    ...(canReadVolunteers
+      ? [{ id: 'volunteers' as const, label: `Volunteers (${volunteersList.length})`, icon: Users }]
+      : []),
+    ...(canReadAudit
+      ? [{ id: 'audit' as const, label: `Audit Trail (${auditLogs.length})`, icon: FileText }]
+      : []),
+    ...(canWriteCandidate
+      ? [{ id: 'settings' as const, label: 'Candidate Settings', icon: Settings }]
+      : []),
+  ];
+
   const [activeTab, setActiveTab] = useState<
     'overview' | 'concerns' | 'volunteers' | 'audit' | 'settings'
   >('overview');
 
-  const [candidateNameInput, setCandidateNameInput] = useState(config.candidateName);
-  const [constituencyNameInput, setConstituencyNameInput] = useState(config.constituencyName);
-  const [sloganInput, setSloganInput] = useState(config.campaignSlogan);
-  const [phoneInput, setPhoneInput] = useState(config.campaignPhone);
-  const [emailInput, setEmailInput] = useState(config.campaignEmail);
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const currentTab = availableTabs.some((t) => t.id === activeTab) ? activeTab : 'overview';
 
-  useEffect(() => {
-    setCandidateNameInput(config.candidateName);
-    setConstituencyNameInput(config.constituencyName);
-    setSloganInput(config.campaignSlogan);
-    setPhoneInput(config.campaignPhone);
-    setEmailInput(config.campaignEmail);
-  }, [config]);
+  const [profileDraft, setProfileDraft] = useState<{
+    candidateName?: string;
+    constituencyName?: string;
+    campaignSlogan?: string;
+    campaignPhone?: string;
+    campaignEmail?: string;
+  }>({});
+
+  const candidateNameInput = profileDraft.candidateName ?? config.candidateName;
+  const constituencyNameInput = profileDraft.constituencyName ?? config.constituencyName;
+  const sloganInput = profileDraft.campaignSlogan ?? config.campaignSlogan;
+  const phoneInput = profileDraft.campaignPhone ?? config.campaignPhone;
+  const emailInput = profileDraft.campaignEmail ?? config.campaignEmail;
+
+  const setCandidateNameInput = (val: string) =>
+    setProfileDraft((prev) => ({ ...prev, candidateName: val }));
+  const setConstituencyNameInput = (val: string) =>
+    setProfileDraft((prev) => ({ ...prev, constituencyName: val }));
+  const setSloganInput = (val: string) =>
+    setProfileDraft((prev) => ({ ...prev, campaignSlogan: val }));
+  const setPhoneInput = (val: string) =>
+    setProfileDraft((prev) => ({ ...prev, campaignPhone: val }));
+  const setEmailInput = (val: string) =>
+    setProfileDraft((prev) => ({ ...prev, campaignEmail: val }));
+
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,9 +110,11 @@ export const AdminDashboard: React.FC = () => {
         campaignPhone: phoneInput,
         campaignEmail: emailInput,
       });
+      setProfileDraft({});
       notify('Updated Successfully', 'Candidate profile persisted to database.', 'success');
-    } catch (err: any) {
-      notify('Update Failed', err?.message || 'Unable to save candidate profile.', 'warning');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to save candidate profile.';
+      notify('Update Failed', msg, 'warning');
     } finally {
       setIsSavingProfile(false);
     }
@@ -194,13 +238,7 @@ export const AdminDashboard: React.FC = () => {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
         <div className="flex items-center gap-2 border-b border-stone-800 pb-4 mb-8 overflow-x-auto no-scrollbar">
-          {[
-            { id: 'overview' as const, label: 'Executive Dashboard', icon: LayoutDashboard },
-            { id: 'concerns' as const, label: `Community Voice (${feedbackList.length})`, icon: MessageSquare },
-            { id: 'volunteers' as const, label: `Volunteers (${volunteersList.length})`, icon: Users },
-            { id: 'audit' as const, label: `Audit Trail (${auditLogs.length})`, icon: FileText },
-            { id: 'settings' as const, label: 'Candidate Settings', icon: Settings },
-          ].map((tab) => {
+          {availableTabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
@@ -208,7 +246,7 @@ export const AdminDashboard: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 ${
-                  activeTab === tab.id
+                  currentTab === tab.id
                     ? 'bg-emerald-700 text-white shadow-md'
                     : 'bg-stone-800 text-stone-300 hover:text-white'
                 }`}
@@ -221,7 +259,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* 1. OVERVIEW TAB */}
-        {activeTab === 'overview' && (
+        {currentTab === 'overview' && (
           <div className="space-y-8 animate-in fade-in">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-2">
@@ -229,7 +267,9 @@ export const AdminDashboard: React.FC = () => {
                   <span className="text-xs font-bold uppercase tracking-wider">Registered Volunteers</span>
                   <Users className="w-4 h-4 text-sky-400" />
                 </div>
-                <div className="text-3xl font-extrabold text-white">{volunteersList.length}</div>
+                <div className="text-3xl font-extrabold text-white">
+                  {canReadVolunteers ? volunteersList.length : (adminOverviewCounts?.volunteers ?? transparencyData.activeVolunteers)}
+                </div>
                 <div className="text-xs text-stone-400">
                   {transparencyData.activeVolunteers} active across {config.lgas.length} LGAs
                 </div>
@@ -240,8 +280,10 @@ export const AdminDashboard: React.FC = () => {
                   <span className="text-xs font-bold uppercase tracking-wider">Constituency Concerns</span>
                   <MessageSquare className="w-4 h-4 text-amber-400" />
                 </div>
-                <div className="text-3xl font-extrabold text-white">{feedbackList.length}</div>
-                <div className="text-xs text-stone-400">Citizen petitions in database</div>
+                <div className="text-3xl font-extrabold text-white">
+                  {canReadFeedback ? feedbackList.length : (adminOverviewCounts?.feedback ?? 0)}
+                </div>
+                <div className="text-xs text-stone-400">Aggregate citizen petition count</div>
               </div>
 
               <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-2">
@@ -249,7 +291,9 @@ export const AdminDashboard: React.FC = () => {
                   <span className="text-xs font-bold uppercase tracking-wider">Published Events</span>
                   <Calendar className="w-4 h-4 text-purple-400" />
                 </div>
-                <div className="text-3xl font-extrabold text-white">{events.length}</div>
+                <div className="text-3xl font-extrabold text-white">
+                  {adminOverviewCounts?.events ?? events.length}
+                </div>
                 <div className="text-xs text-stone-400">
                   {transparencyData.eventsCompleted} completed townhalls
                 </div>
@@ -257,24 +301,40 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-2">
                 <div className="flex items-center justify-between text-stone-400">
-                  <span className="text-xs font-bold uppercase tracking-wider">Audit Events</span>
+                  <span className="text-xs font-bold uppercase tracking-wider">
+                    {canReadAudit ? 'Audit Events' : 'Access Scope'}
+                  </span>
                   <FileText className="w-4 h-4 text-emerald-400" />
                 </div>
-                <div className="text-3xl font-extrabold text-white">{auditLogs.length}</div>
-                <div className="text-xs text-stone-400">Security & operational log entries</div>
+                <div className="text-3xl font-extrabold text-white">
+                  {canReadAudit ? auditLogs.length : (userRoles[0] || 'STAFF')}
+                </div>
+                <div className="text-xs text-stone-400">
+                  {canReadAudit
+                    ? 'Security & operational log entries'
+                    : 'Aggregate overview — personal records restricted'}
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               <div className="lg:col-span-7 p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-white">Recent Community Petitions</h3>
-                  <button type="button" onClick={() => setActiveTab('concerns')} className="text-xs text-emerald-400 hover:underline font-semibold">
-                    View All
-                  </button>
+                  <h3 className="text-base font-bold text-white">
+                    {canReadFeedback ? 'Recent Community Petitions' : 'Constituency Operations Summary'}
+                  </h3>
+                  {canReadFeedback && (
+                    <button type="button" onClick={() => setActiveTab('concerns')} className="text-xs text-emerald-400 hover:underline font-semibold">
+                      View All
+                    </button>
+                  )}
                 </div>
 
-                {feedbackList.length === 0 ? (
+                {!canReadFeedback ? (
+                  <p className="text-xs text-stone-400 py-6">
+                    Aggregate petition count: {adminOverviewCounts?.feedback ?? 0}. Identifiable citizen feedback records and contact details are restricted to authorized communications and campaign managers.
+                  </p>
+                ) : feedbackList.length === 0 ? (
                   <p className="text-xs text-stone-500 py-6 text-center">No community feedback records in database yet.</p>
                 ) : (
                   <div className="space-y-3">
@@ -300,9 +360,11 @@ export const AdminDashboard: React.FC = () => {
               <div className="lg:col-span-5 p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-white">Active Candidate Profile</h3>
-                  <button type="button" onClick={() => setActiveTab('settings')} className="text-xs text-emerald-400 hover:underline font-semibold">
-                    Edit
-                  </button>
+                  {canWriteCandidate && (
+                    <button type="button" onClick={() => setActiveTab('settings')} className="text-xs text-emerald-400 hover:underline font-semibold">
+                      Edit
+                    </button>
+                  )}
                 </div>
 
                 <div className="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-3 text-xs">
@@ -329,7 +391,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* 2. CONCERNS TAB */}
-        {activeTab === 'concerns' && (
+        {currentTab === 'concerns' && (
           <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-6 animate-in fade-in">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -389,7 +451,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* 3. VOLUNTEERS TAB */}
-        {activeTab === 'volunteers' && (
+        {currentTab === 'volunteers' && (
           <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-6 animate-in fade-in">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -449,7 +511,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* 4. AUDIT TRAIL TAB */}
-        {activeTab === 'audit' && (
+        {currentTab === 'audit' && (
           <div className="p-6 rounded-2xl bg-stone-950 border border-stone-800 space-y-6 animate-in fade-in">
             <div className="flex items-center justify-between">
               <div>
@@ -505,7 +567,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* 5. SETTINGS TAB */}
-        {activeTab === 'settings' && (
+        {currentTab === 'settings' && (
           <div className="max-w-3xl p-6 sm:p-8 rounded-2xl bg-stone-950 border border-stone-800 space-y-6 animate-in fade-in">
             <div className="space-y-1">
               <h3 className="text-lg font-bold text-white flex items-center gap-2">

@@ -61,14 +61,14 @@ Express 4 Backend (server.ts / server/app.ts)
 
 ### Protected Staff Endpoints (`/api/admin/*`)
 All require valid authenticated session + RBAC role permission + `X-CSRF-Token` on mutations:
-- `GET /api/admin/overview`
-- `GET /api/admin/volunteers`, `PATCH /api/admin/volunteers/:id/status`
-- `GET /api/admin/feedback`, `PATCH /api/admin/feedback/:id/status`
-- `GET /api/admin/events/:eventId/registrations`, `PATCH /api/admin/events/:eventId/registrations/:regId`
-- `GET /api/admin/contact-messages`
+- `GET /api/admin/overview` — Aggregate counts & civic totals (all staff roles including `VIEWER`; zero PII)
+- `GET /api/admin/volunteers`, `PATCH /api/admin/volunteers/:id/status` — Volunteer roster (`SUPER_ADMIN`, `CAMPAIGN_ADMIN`, `VOLUNTEER_MANAGER`)
+- `GET /api/admin/feedback`, `PATCH /api/admin/feedback/:id/status` — Community petitions (`SUPER_ADMIN`, `CAMPAIGN_ADMIN`, `CONTENT_MANAGER`, `COMMUNICATIONS_MANAGER`)
+- `GET /api/admin/events/:eventId/registrations`, `PATCH /api/admin/events/:eventId/registrations/:regId` — Attendee RSVPs (`SUPER_ADMIN`, `CAMPAIGN_ADMIN`, `EVENTS_MANAGER`)
+- `GET /api/admin/contact-messages` — Direct liaison messages (`SUPER_ADMIN`, `CAMPAIGN_ADMIN`, `COMMUNICATIONS_MANAGER`, `CONTENT_MANAGER`)
 - `POST /api/admin/articles`, `PATCH /api/admin/articles/:id`
 - `PATCH /api/admin/candidate-profile`
-- `GET /api/admin/audit-logs`
+- `GET /api/admin/audit-logs` — Operational & security logs (`SUPER_ADMIN`, `CAMPAIGN_ADMIN`, `COMPLIANCE_OFFICER`)
 - `GET /api/admin/users`, `POST /api/admin/users/roles` (`SUPER_ADMIN` only)
 
 ---
@@ -83,33 +83,40 @@ See `.env.example` for full documentation.
 
 ## 5. Development, Build & Testing Commands
 
+Standardized on **`pnpm@12.26.0`** (`Node.js >= 20`, LTS 22).
+
 ```bash
-# Install dependencies
-pnpm install
+# Install dependencies (reproducible lockfile install)
+pnpm install --frozen-lockfile
 
 # Run development server (Express API + Vite HMR middleware)
-npm run dev
+pnpm dev
 
-# TypeScript check
-npm run typecheck
+# Run ESLint across frontend, server, scripts, and tests
+pnpm lint
 
-# Production build (Vite frontend -> dist/ + esbuild server -> dist/server.cjs)
-npm run build
-
-# Start production server
-npm start
+# Run TypeScript check
+pnpm typecheck
 
 # Run automated test suite (Vitest)
-npm test
+pnpm test
+
+# Production build (Vite frontend -> dist/ + esbuild server -> dist/server.cjs)
+pnpm build
+
+# Start production server
+pnpm start
 
 # Provision an administrator account (requires Supabase Auth + service role key)
-npm run provision:admin
+pnpm provision:admin
 ```
+
+Continuous Integration (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` on every push and pull request targeting `main`.
 
 ---
 
 ## 6. Security & Deployment Notes
 
-- **Authentication:** Uses Supabase Auth + server-side RBAC lookup + AES-256-GCM encrypted `HttpOnly`, `SameSite=Lax` (`Secure` in production) cookies + double-submit `X-CSRF-Token` protection.
-- **Database:** Row Level Security (RLS) is enabled on all public tables; legacy payment tables (`donations`, `campaign_finance_config`, `payment_webhook_events`) are archived read-only with all client grants revoked and zero runtime dependencies. See [BDB_DATABASE_DOCUMENTATION.md](./BDB_DATABASE_DOCUMENTATION.md).
+- **Authentication & Privacy:** Uses Supabase Auth + server-side RBAC lookup + AES-256-GCM encrypted `HttpOnly`, `SameSite=Lax` (`Secure` in production) cookies + double-submit `X-CSRF-Token` protection. `VIEWER` accounts are restricted to non-PII public content and aggregate overview counts (`GET /api/admin/overview`).
+- **Database:** Row Level Security (RLS) is enabled on all 17 tables; legacy payment tables (`donations`, `campaign_finance_config`, `payment_webhook_events`) are archived read-only with all privileges revoked from `PUBLIC`, `anon`, `authenticated`, and `service_role`, protected by immutability triggers (`BEFORE INSERT OR UPDATE OR DELETE` and `BEFORE TRUNCATE`), and zero runtime dependencies. See [BDB_DATABASE_DOCUMENTATION.md](./BDB_DATABASE_DOCUMENTATION.md).
 - **Deployment:** Vercel's static hosting (`https://bdb-beta.vercel.app`) does not automatically run `dist/server.cjs`. Deploy the Express backend on a Node.js host (or unified Node container) and configure `VITE_API_BASE_URL` and `ALLOWED_ORIGINS`. See [BDB_DEPLOYMENT_CHECKLIST.md](./BDB_DEPLOYMENT_CHECKLIST.md).

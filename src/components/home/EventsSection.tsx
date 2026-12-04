@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
-import { CampaignEvent } from '../../types';
 import {
   Calendar,
   Clock,
   MapPin,
   Users,
-  ArrowRight,
   Ticket
 } from 'lucide-react';
 import { CollapsibleSection } from '../common/CollapsibleSection';

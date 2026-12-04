@@ -12,9 +12,21 @@ import { GetInvolvedSection } from '../src/components/home/GetInvolvedSection';
 import { FinalCtaSection } from '../src/components/home/FinalCtaSection';
 import { Footer } from '../src/components/layout/Footer';
 import { Navbar } from '../src/components/layout/Navbar';
+import { AdminDashboard } from '../src/components/admin/AdminDashboard';
 import { useCampaign } from '../src/context/CampaignContext';
 
-function mockBootstrapFetch(overrides: Record<string, any> = {}) {
+function mockBootstrapFetch(
+  overrides: {
+    transparency?: Record<string, number>;
+    sessionUser?: {
+      profileId: string;
+      email: string;
+      fullName: string;
+      roles: string[];
+    } | null;
+    customHandler?: (url: string, init?: RequestInit) => Promise<Response> | Response;
+  } = {}
+) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
 
@@ -37,10 +49,16 @@ function mockBootstrapFetch(overrides: Record<string, any> = {}) {
     }
 
     if (url.endsWith('/api/auth/session')) {
-      return new Response(JSON.stringify({ authenticated: false, user: null }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({
+          authenticated: Boolean(overrides.sessionUser),
+          user: overrides.sessionUser ?? null,
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     if (url.endsWith('/api/transparency')) {
@@ -233,5 +251,59 @@ describe('Frontend Payment Removal & Core Civic Functionality', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Message must be at least 10 characters');
     });
     expect((screen.getByLabelText(/Full Name/i) as HTMLInputElement).value).toBe('Kelechi Nwosu');
+  });
+
+  it('AdminDashboard renders aggregate overview only and hides PII tabs for VIEWER role', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockBootstrapFetch({
+        sessionUser: {
+          profileId: 'prof-viewer-1',
+          email: 'viewer@bdb.ng',
+          fullName: 'Campaign Viewer',
+          roles: ['VIEWER'],
+        },
+        customHandler: async (url: string) => {
+          if (url.endsWith('/api/admin/overview')) {
+            return new Response(
+              JSON.stringify({
+                success: true,
+                counts: { volunteers: 42, feedback: 17, events: 6 },
+                transparency: { eventsCompleted: 2, activeVolunteers: 14 },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          if (
+            url.endsWith('/api/admin/volunteers') ||
+            url.endsWith('/api/admin/feedback') ||
+            url.endsWith('/api/admin/audit-logs')
+          ) {
+            return new Response(
+              JSON.stringify({ success: false, code: 'FORBIDDEN', error: 'Denied' }),
+              { status: 403, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+        },
+      })
+    );
+
+    render(
+      <CampaignProvider>
+        <AdminDashboard />
+      </CampaignProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('42')).toBeInTheDocument();
+      expect(screen.getByText('17')).toBeInTheDocument();
+      expect(screen.getByText('Aggregate petition count: 17.', { exact: false })).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: /Community Voice/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Volunteers \(/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Audit Trail/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Candidate Settings/i })).not.toBeInTheDocument();
   });
 });

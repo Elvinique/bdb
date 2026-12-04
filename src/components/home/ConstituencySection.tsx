@@ -2,9 +2,6 @@ import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
 import {
   MapPin,
-  Users,
-  Building,
-  Briefcase,
   AlertTriangle,
   ArrowRight,
   Compass,

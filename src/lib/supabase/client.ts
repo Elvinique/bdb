@@ -1,9 +1,14 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+interface ImportMetaWithEnv {
+  env?: Record<string, string | undefined>;
+}
+
 const getEnvVar = (name: string): string => {
   try {
-    if (typeof import.meta !== 'undefined' && (import.meta as any)?.env?.[name]) {
-      return (import.meta as any).env[name];
+    const meta = import.meta as unknown as ImportMetaWithEnv;
+    if (typeof import.meta !== 'undefined' && meta?.env?.[name]) {
+      return meta.env[name] || '';
     }
   } catch {
     // Ignore in non-Vite runtimes

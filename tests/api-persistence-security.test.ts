@@ -96,7 +96,7 @@ describe('Priority 4, 7 & 8: API Persistence, Validation, Security Headers & Gem
       body: JSON.stringify({ email: 'reader@example.com' }),
     });
     expect(news2.status).toBe(200);
-    expect(((await news2.json()) as any).alreadySubscribed).toBe(true);
+    expect(((await news2.json()) as { alreadySubscribed?: boolean }).alreadySubscribed).toBe(true);
   });
 
   it('enforces atomic event seat capacity and prevents duplicate event RSVPs', async () => {
@@ -115,7 +115,7 @@ describe('Priority 4, 7 & 8: API Persistence, Validation, Security Headers & Gem
       }),
     });
     expect(rsvp1.status).toBe(201);
-    expect(((await rsvp1.json()) as any).passCode).toMatch(/^PASS-/);
+    expect(((await rsvp1.json()) as { passCode?: string }).passCode).toMatch(/^PASS-/);
 
     // Duplicate email rejected with 409
     const dupRes = await fetch(`${ctx.baseUrl}/api/events/rsvp`, {
@@ -163,7 +163,7 @@ describe('Priority 4, 7 & 8: API Persistence, Validation, Security Headers & Gem
       body: JSON.stringify({ messages: [{ role: 'user', text: 'What is the clean water plan?' }] }),
     });
     expect(unconfRes.status).toBe(503);
-    expect(((await unconfRes.json()) as any).code).toBe('AI_UNCONFIGURED');
+    expect(((await unconfRes.json()) as { code?: string }).code).toBe('AI_UNCONFIGURED');
 
     // Configured Gemini -> 200
     ctx.gemini.configured = true;
@@ -173,7 +173,7 @@ describe('Priority 4, 7 & 8: API Persistence, Validation, Security Headers & Gem
       body: JSON.stringify({ messages: [{ role: 'user', text: 'What is the clean water plan?' }] }),
     });
     expect(okChat.status).toBe(200);
-    expect(((await okChat.json()) as any).source).toBe('gemini');
+    expect(((await okChat.json()) as { source?: string }).source).toBe('gemini');
   });
 
   it('sets security headers, enforces CORS allowlist, handles malformed JSON and unknown API routes', async () => {

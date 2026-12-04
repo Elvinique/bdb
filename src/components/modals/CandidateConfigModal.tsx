@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
-import { X, Settings, Save, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { X, Settings, Save } from 'lucide-react';
 
 export const CandidateConfigModal: React.FC = () => {
   const {
@@ -11,6 +11,32 @@ export const CandidateConfigModal: React.FC = () => {
     notify
   } = useCampaign();
 
+  if (!isConfigModalOpen) return null;
+
+  return (
+    <CandidateConfigModalContent
+      key={`${config.candidateName}-${config.constituencyName}-${config.campaignSlogan}`}
+      config={config}
+      setIsConfigModalOpen={setIsConfigModalOpen}
+      updateCandidateConfig={updateCandidateConfig}
+      notify={notify}
+    />
+  );
+};
+
+interface CandidateConfigModalContentProps {
+  config: ReturnType<typeof useCampaign>['config'];
+  setIsConfigModalOpen: (open: boolean) => void;
+  updateCandidateConfig: ReturnType<typeof useCampaign>['updateCandidateConfig'];
+  notify: ReturnType<typeof useCampaign>['notify'];
+}
+
+const CandidateConfigModalContent: React.FC<CandidateConfigModalContentProps> = ({
+  config,
+  setIsConfigModalOpen,
+  updateCandidateConfig,
+  notify,
+}) => {
   const [formData, setFormData] = useState({
     candidateName: config.candidateName,
     constituencyName: config.constituencyName,
@@ -23,23 +49,7 @@ export const CandidateConfigModal: React.FC = () => {
     headquartersAddress: config.headquartersAddress
   });
 
-  useEffect(() => {
-    setFormData({
-      candidateName: config.candidateName,
-      constituencyName: config.constituencyName,
-      stateName: config.stateName,
-      partyName: config.partyName,
-      campaignSlogan: config.campaignSlogan,
-      subSlogan: config.subSlogan,
-      campaignEmail: config.campaignEmail,
-      campaignPhone: config.campaignPhone,
-      headquartersAddress: config.headquartersAddress
-    });
-  }, [config]);
-
   const [isSaving, setIsSaving] = useState(false);
-
-  if (!isConfigModalOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,8 +59,9 @@ export const CandidateConfigModal: React.FC = () => {
       await updateCandidateConfig(formData);
       notify('Parameters Saved', 'Campaign parameters saved to database.', 'success');
       setIsConfigModalOpen(false);
-    } catch (err: any) {
-      notify('Save Failed', err?.message || 'Unable to save campaign settings.', 'warning');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to save campaign settings.';
+      notify('Save Failed', msg, 'warning');
     } finally {
       setIsSaving(false);
     }

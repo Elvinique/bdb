@@ -13,8 +13,6 @@ import {
 import {
   PLACEHOLDER_CONFIG,
   SAMPLE_CANDIDATE_CONFIG,
-  INITIAL_VOLUNTEERS,
-  INITIAL_FEEDBACK,
   INITIAL_TRANSPARENCY_DATA,
   CAMPAIGN_EVENTS,
   NEWS_ARTICLES,
@@ -72,7 +70,50 @@ interface BootstrapResponse {
     imageUrl: string | null;
     author: string;
   }>;
-  candidateProfile: Record<string, any> | null;
+  candidateProfile: Record<string, string | undefined> | null;
+}
+
+interface AdminVolunteerDto {
+  id: string;
+  volunteerCode: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  lga: string;
+  ward: string;
+  community: string;
+  areas?: string[];
+  availability: string;
+  skills: string;
+  createdAt?: string;
+  status: string;
+}
+
+interface AdminFeedbackDto {
+  id: string;
+  referenceCode: string;
+  fullName: string;
+  email?: string;
+  phone?: string;
+  lga: string;
+  ward: string;
+  community: string;
+  topic: string;
+  message: string;
+  createdAt?: string;
+  status: string;
+}
+
+interface AdminAuditDto {
+  id: string;
+  actor: string;
+  role: string;
+  action: string;
+  resource: string;
+  resourceId: string;
+  createdAt?: string;
+  status: 'SUCCESS' | 'DENIED' | 'FAILED';
+  details: string;
 }
 
 interface CampaignContextType {
@@ -81,7 +122,7 @@ interface CampaignContextType {
   isSampleProfile: boolean;
   setIsSampleMode: (val: boolean) => void;
   toggleProfileMode: () => void;
-  updateConfigField: (field: keyof CampaignConfig, val: any) => void;
+  updateConfigField: <K extends keyof CampaignConfig>(field: K, val: CampaignConfig[K]) => void;
   updateCandidateConfig: (partial: Partial<CampaignConfig>) => Promise<void>;
 
   activeView: AppView;
@@ -157,6 +198,7 @@ interface CampaignContextType {
   subscribeNewsletter: (email: string) => Promise<{ alreadySubscribed: boolean; message: string }>;
 
   transparencyData: TransparencyData;
+  adminOverviewCounts: { volunteers: number; feedback: number; events: number } | null;
   refreshPublicTransparency: () => Promise<void>;
   auditLogs: AuditLogRecord[];
 
@@ -190,12 +232,17 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   const isAdminAuthenticated = Boolean(adminUser && adminUser.roles.length > 0);
 
-  // Records
-  const [volunteers, setVolunteers] = useState<VolunteerRecord[]>(INITIAL_VOLUNTEERS);
-  const [feedbackList, setFeedbackList] = useState<CommunityFeedbackRecord[]>(INITIAL_FEEDBACK);
+  // Records (populated only after authorized server response; never pre-seeded with PII)
+  const [volunteers, setVolunteers] = useState<VolunteerRecord[]>([]);
+  const [feedbackList, setFeedbackList] = useState<CommunityFeedbackRecord[]>([]);
   const [events, setEvents] = useState<CampaignEvent[]>(CAMPAIGN_EVENTS);
   const [articles, setArticles] = useState<NewsArticle[]>(NEWS_ARTICLES);
   const [transparencyData, setTransparencyData] = useState<TransparencyData>(INITIAL_TRANSPARENCY_DATA);
+  const [adminOverviewCounts, setAdminOverviewCounts] = useState<{
+    volunteers: number;
+    feedback: number;
+    events: number;
+  } | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
 
   // Notifications
@@ -243,11 +290,23 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   const refreshAdminData = useCallback(async () => {
     setIsAdminDataLoading(true);
     try {
-      const [volRes, fbRes, logRes] = await Promise.allSettled([
-        apiRequest<{ success: boolean; data: any[] }>('/api/admin/volunteers'),
-        apiRequest<{ success: boolean; data: any[] }>('/api/admin/feedback'),
-        apiRequest<{ success: boolean; data: any[] }>('/api/admin/audit-logs'),
+      const [overviewRes, volRes, fbRes, logRes] = await Promise.allSettled([
+        apiRequest<{
+          success: boolean;
+          counts: { volunteers: number; feedback: number; events: number };
+          transparency?: { eventsCompleted: number; activeVolunteers: number };
+        }>('/api/admin/overview'),
+        apiRequest<{ success: boolean; data: AdminVolunteerDto[] }>('/api/admin/volunteers'),
+        apiRequest<{ success: boolean; data: AdminFeedbackDto[] }>('/api/admin/feedback'),
+        apiRequest<{ success: boolean; data: AdminAuditDto[] }>('/api/admin/audit-logs'),
       ]);
+
+      if (overviewRes.status === 'fulfilled' && overviewRes.value.success) {
+        setAdminOverviewCounts(overviewRes.value.counts);
+        if (overviewRes.value.transparency) {
+          applyTransparencyTotals(overviewRes.value.transparency);
+        }
+      }
 
       if (volRes.status === 'fulfilled') {
         setVolunteers(
@@ -268,6 +327,8 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
             status: v.status,
           }))
         );
+      } else {
+        setVolunteers([]);
       }
 
       if (fbRes.status === 'fulfilled') {
@@ -287,6 +348,8 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
             status: f.status,
           }))
         );
+      } else {
+        setFeedbackList([]);
       }
 
       if (logRes.status === 'fulfilled') {
@@ -303,11 +366,13 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
             details: l.details,
           }))
         );
+      } else {
+        setAuditLogs([]);
       }
     } finally {
       setIsAdminDataLoading(false);
     }
-  }, []);
+  }, [applyTransparencyTotals]);
 
   useEffect(() => {
     let cancelled = false;
@@ -397,9 +462,16 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   }, [applyTransparencyTotals]);
 
   useEffect(() => {
-    if (isAdminAuthenticated) {
-      refreshAdminData();
-    }
+    if (!isAdminAuthenticated) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void refreshAdminData();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isAdminAuthenticated, refreshAdminData]);
 
   const currentConfig = isSampleMode ? customConfig : PLACEHOLDER_CONFIG;
@@ -408,12 +480,12 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
     setIsSampleMode((prev) => !prev);
   };
 
-  const updateConfigField = (field: keyof CampaignConfig, val: any) => {
+  const updateConfigField = <K extends keyof CampaignConfig>(field: K, val: CampaignConfig[K]) => {
     setCustomConfig((prev) => ({ ...prev, [field]: val }));
   };
 
   const updateCandidateConfig = async (partial: Partial<CampaignConfig>) => {
-    await apiRequest<{ success: boolean; data: Record<string, any> }>('/api/admin/candidate-profile', {
+    await apiRequest<{ success: boolean; data: Record<string, unknown> }>('/api/admin/candidate-profile', {
       method: 'PATCH',
       json: partial,
     });
@@ -491,7 +563,7 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
     availability: string;
     skills?: string;
   }): Promise<VolunteerRecord> => {
-    const res = await apiRequest<{ success: boolean; id: string; data: any }>('/api/volunteers', {
+    const res = await apiRequest<{ success: boolean; id: string; data: AdminVolunteerDto }>('/api/volunteers', {
       method: 'POST',
       json: {
         ...volData,
@@ -527,7 +599,7 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const updateVolunteerStatus = async (id: string, status: string) => {
-    const res = await apiRequest<{ success: boolean; data: any }>(
+    const res = await apiRequest<{ success: boolean; data: { status: string } }>(
       `/api/admin/volunteers/${encodeURIComponent(id)}/status`,
       { method: 'PATCH', json: { status } }
     );
@@ -546,7 +618,7 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
     topic: string;
     message: string;
   }): Promise<CommunityFeedbackRecord> => {
-    const res = await apiRequest<{ success: boolean; id: string; data: any }>(
+    const res = await apiRequest<{ success: boolean; id: string; data: AdminFeedbackDto }>(
       '/api/community-feedback',
       { method: 'POST', json: itemData }
     );
@@ -574,7 +646,7 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const updateFeedbackStatus = async (id: string, status: string) => {
-    const res = await apiRequest<{ success: boolean; data: any }>(
+    const res = await apiRequest<{ success: boolean; data: { status: string } }>(
       `/api/admin/feedback/${encodeURIComponent(id)}/status`,
       { method: 'PATCH', json: { status } }
     );
@@ -699,6 +771,7 @@ export const CampaignProvider: React.FC<{ children: ReactNode }> = ({ children }
         submitContactMessage,
         subscribeNewsletter,
         transparencyData,
+        adminOverviewCounts,
         refreshPublicTransparency,
         auditLogs,
         notifications,

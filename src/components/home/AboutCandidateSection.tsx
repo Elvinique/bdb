@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useCampaign } from '../../context/CampaignContext';
 import { CANDIDATE_MILESTONES } from '../../config/campaignConfig';
 import { CollapsibleSection } from '../common/CollapsibleSection';
@@ -7,19 +7,12 @@ import {
   Briefcase,
   Users,
   Award,
-  BookOpen,
   HeartHandshake,
-  CheckCircle,
-  Calendar
+  CheckCircle
 } from 'lucide-react';
 
 export const AboutCandidateSection: React.FC = () => {
   const { config } = useCampaign();
-  const [activeCategory, setActiveCategory] = useState<string>('all');
-
-  const filteredMilestones = activeCategory === 'all'
-    ? CANDIDATE_MILESTONES
-    : CANDIDATE_MILESTONES.filter(m => m.category === activeCategory);
 
   return (
     <section

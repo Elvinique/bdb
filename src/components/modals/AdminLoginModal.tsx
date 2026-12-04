@@ -18,8 +18,14 @@ interface AdminLoginModalProps {
 }
 
 export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpenDirect = false }) => {
+  const { isAdminLoginModalOpen } = useCampaign();
+  const isOpen = isOpenDirect || isAdminLoginModalOpen;
+  if (!isOpen) return null;
+  return <AdminLoginModalContent isOpenDirect={isOpenDirect} />;
+};
+
+const AdminLoginModalContent: React.FC<AdminLoginModalProps> = ({ isOpenDirect = false }) => {
   const {
-    isAdminLoginModalOpen,
     setIsAdminLoginModalOpen,
     loginAdmin,
     setCurrentPage,
@@ -33,19 +39,12 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpenDirect =
   const [isVerifying, setIsVerifying] = useState(false);
   const emailInputRef = useRef<HTMLInputElement>(null);
 
-  const isOpen = isOpenDirect || isAdminLoginModalOpen;
-
   useEffect(() => {
-    if (isOpen) {
-      setErrorMsg('');
-      setIsVerifying(false);
-      setTimeout(() => {
-        emailInputRef.current?.focus();
-      }, 100);
-    }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+    const timer = setTimeout(() => {
+      emailInputRef.current?.focus();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleClose = () => {
     setIsAdminLoginModalOpen(false);
@@ -72,8 +71,9 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpenDirect =
       } else {
         setPassword('');
       }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Authentication error. Please retry.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Authentication error. Please retry.';
+      setErrorMsg(msg);
     } finally {
       setIsVerifying(false);
     }

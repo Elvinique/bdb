@@ -10,7 +10,11 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE = ((import.meta as any)?.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+interface ImportMetaWithEnv {
+  env?: Record<string, string | undefined>;
+}
+
+const API_BASE = ((import.meta as unknown as ImportMetaWithEnv)?.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 export function getCsrfToken(): string {
   if (typeof document === 'undefined') return '';

@@ -37,11 +37,13 @@ export const ContactSection: React.FC = () => {
       setEmail('');
       setPhone('');
       setMessage('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
-          : err?.message || 'Unable to deliver message right now. Please try again.';
+          : err instanceof Error
+            ? err.message
+            : 'Unable to deliver message right now. Please try again.';
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);

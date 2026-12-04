@@ -14,7 +14,6 @@ import {
   Camera,
   Phone,
   Lock,
-  Heart,
   Menu,
   X,
   ChevronRight,
