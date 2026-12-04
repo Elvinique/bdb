@@ -1,68 +1,83 @@
 import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
-import {
-  X,
-  Calendar,
-  Clock,
-  MapPin,
-  Ticket,
-  CheckCircle2,
-  Users
-} from 'lucide-react';
+import { ApiError } from '../../lib/api/client';
+import { X, Calendar, Clock, MapPin, Ticket, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
 export const EventRsvpModal: React.FC = () => {
-  const { selectedEventForRsvp, setSelectedEventForRsvp, registerForEvent, notify } = useCampaign();
+  const { selectedEventForRsvp, setSelectedEventForRsvp, registerForEvent } = useCampaign();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [seats, setSeats] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [confirmedPass, setConfirmedPass] = useState<string | null>(null);
 
   if (!selectedEventForRsvp) return null;
 
-  const handleRsvpSubmit = (e: React.FormEvent) => {
+  const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email) {
-      notify('Missing Details', 'Please provide your name and email.', 'warning');
+    if (isSubmitting) return;
+    setErrorMsg('');
+
+    if (!name.trim() || !email.trim()) {
+      setErrorMsg('Please provide your full name and email address.');
       return;
     }
 
-    registerForEvent(selectedEventForRsvp.id, {
-      name,
-      email,
-      phone,
-      seats
-    });
-
-    const code = `PASS-${Math.floor(100000 + Math.random() * 900000)}`;
-    setConfirmedPass(code);
+    setIsSubmitting(true);
+    try {
+      const result = await registerForEvent(selectedEventForRsvp.id, {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        seats,
+      });
+      setConfirmedPass(result.passCode);
+    } catch (err: any) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err?.message || 'Could not confirm your reservation. Please retry.';
+      setErrorMsg(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {
     setSelectedEventForRsvp(null);
     setConfirmedPass(null);
+    setErrorMsg('');
+    setIsSubmitting(false);
     setName('');
     setEmail('');
     setPhone('');
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-stone-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="event-rsvp-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-stone-950/80 backdrop-blur-sm animate-in fade-in duration-200"
+    >
       <div className="relative w-full max-w-lg bg-white border border-stone-200 rounded-3xl shadow-2xl text-stone-900 overflow-hidden my-8">
-        
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-stone-200 bg-stone-50">
           <div className="flex items-center gap-2">
             <Ticket className="w-5 h-5 text-emerald-700" />
-            <h3 className="text-base font-bold text-stone-900">
+            <h3 id="event-rsvp-title" className="text-base font-bold text-stone-900">
               {confirmedPass ? 'Event Admission Pass' : 'Reserve Your Seat'}
             </h3>
           </div>
 
           <button
+            type="button"
             onClick={handleClose}
-            className="w-8 h-8 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-600 flex items-center justify-center transition"
+            aria-label="Close RSVP dialog"
+            className="w-8 h-8 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-600 flex items-center justify-center transition focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <X className="w-4 h-4" />
           </button>
@@ -77,17 +92,14 @@ export const EventRsvpModal: React.FC = () => {
 
               <div>
                 <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
-                  CONFIRMATION ISSUED
+                  CONFIRMED IN DATABASE
                 </span>
-                <h4 className="text-xl font-bold text-stone-900 mt-1">
-                  You are registered!
-                </h4>
+                <h4 className="text-xl font-bold text-stone-900 mt-1">You are registered!</h4>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  Present this pass or your name at the registration desk.
+                  Present this pass code or your name at the registration desk.
                 </p>
               </div>
 
-              {/* Digital Pass Ticket */}
               <div className="p-5 rounded-2xl bg-stone-900 text-white text-left font-mono text-xs space-y-2.5 shadow-lg border border-stone-800">
                 <div className="flex justify-between border-b border-stone-800 pb-2">
                   <span className="text-stone-400">Pass Code:</span>
@@ -103,15 +115,20 @@ export const EventRsvpModal: React.FC = () => {
                 </div>
                 <div className="flex justify-between border-b border-stone-800 pb-2">
                   <span className="text-stone-400">Event:</span>
-                  <span className="text-white font-sans truncate max-w-[200px]">{selectedEventForRsvp.title}</span>
+                  <span className="text-white font-sans truncate max-w-[200px]">
+                    {selectedEventForRsvp.title}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-stone-400">Date & Time:</span>
-                  <span className="text-stone-300">{selectedEventForRsvp.date} • {selectedEventForRsvp.time}</span>
+                  <span className="text-stone-300">
+                    {selectedEventForRsvp.date} • {selectedEventForRsvp.time}
+                  </span>
                 </div>
               </div>
 
               <button
+                type="button"
                 onClick={handleClose}
                 className="w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-3 rounded-xl text-xs transition"
               >
@@ -120,12 +137,8 @@ export const EventRsvpModal: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleRsvpSubmit} className="space-y-4">
-              
-              {/* Event Quick Info */}
               <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1.5">
-                <h4 className="font-bold text-sm text-emerald-950">
-                  {selectedEventForRsvp.title}
-                </h4>
+                <h4 className="font-bold text-sm text-emerald-950">{selectedEventForRsvp.title}</h4>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-emerald-800">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
@@ -143,12 +156,14 @@ export const EventRsvpModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label htmlFor="rsvp-name" className="block text-xs font-semibold text-stone-700 mb-1">
                   Full Name <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="rsvp-name"
                   type="text"
                   required
+                  disabled={isSubmitting}
                   placeholder="e.g. Amaka Okafor"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -158,12 +173,14 @@ export const EventRsvpModal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  <label htmlFor="rsvp-email" className="block text-xs font-semibold text-stone-700 mb-1">
                     Email Address <span className="text-rose-500">*</span>
                   </label>
                   <input
+                    id="rsvp-email"
                     type="email"
                     required
+                    disabled={isSubmitting}
                     placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -172,11 +189,13 @@ export const EventRsvpModal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  <label htmlFor="rsvp-phone" className="block text-xs font-semibold text-stone-700 mb-1">
                     Phone Number
                   </label>
                   <input
+                    id="rsvp-phone"
                     type="tel"
+                    disabled={isSubmitting}
                     placeholder="+234 ..."
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -186,11 +205,13 @@ export const EventRsvpModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label htmlFor="rsvp-seats" className="block text-xs font-semibold text-stone-700 mb-1">
                   Number of Attendees
                 </label>
                 <select
+                  id="rsvp-seats"
                   value={seats}
+                  disabled={isSubmitting}
                   onChange={(e) => setSeats(parseInt(e.target.value, 10))}
                   className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
@@ -201,20 +222,38 @@ export const EventRsvpModal: React.FC = () => {
                 </select>
               </div>
 
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl transition shadow flex items-center justify-center gap-2 text-sm"
+                  disabled={isSubmitting}
+                  className="w-full bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition shadow flex items-center justify-center gap-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <Ticket className="w-4 h-4" />
-                  <span>CONFIRM RESERVATION</span>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>CONFIRMING SEAT...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Ticket className="w-4 h-4" />
+                      <span>CONFIRM RESERVATION</span>
+                    </>
+                  )}
                 </button>
               </div>
-
             </form>
           )}
         </div>
-
       </div>
     </div>
   );

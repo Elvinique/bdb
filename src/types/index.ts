@@ -132,26 +132,39 @@ export interface ChatMessage {
   timestamp: string;
 }
 
+export type PaymentStatus =
+  | 'pending'
+  | 'processing'
+  | 'successful'
+  | 'failed'
+  | 'cancelled'
+  | 'refunded';
+
 export interface DonationRecord {
   id: string;
   donorName: string;
   email: string;
-  phone: string;
+  phone: string | null;
   amount: number;
+  currency: string;
   frequency: 'one-time' | 'monthly';
-  lga?: string;
+  lga?: string | null;
   state?: string;
   paymentMethod: string;
   paymentProvider?: string;
+  paymentStatus: PaymentStatus;
+  verificationStatus: 'unverified' | 'verified' | 'mismatch' | 'failed';
+  environment: 'test' | 'production';
+  flwTransactionId?: string | null;
   reference: string;
-  referenceCode?: string;
   date: string;
-  timestamp?: string;
-  status: 'Completed' | 'Pending' | 'Verified';
+  verifiedAt?: string | null;
+  status: string;
 }
 
 export interface VolunteerRecord {
   id: string;
+  volunteerCode?: string;
   fullName: string;
   email: string;
   phone: string;
@@ -164,21 +177,22 @@ export interface VolunteerRecord {
   skills?: string;
   message?: string;
   dateJoined: string;
-  status: 'Active' | 'Under Review' | 'Contacted';
+  status: string;
 }
 
 export interface CommunityFeedbackRecord {
   id: string;
+  referenceCode?: string;
   fullName: string;
-  email?: string;
-  phone?: string;
+  email?: string | null;
+  phone?: string | null;
   lga: string;
   ward: string;
   community: string;
   topic: string;
   message: string;
   dateSubmitted: string;
-  status: 'Reviewed' | 'Pending Review' | 'Logged for Manifesto';
+  status: string;
 }
 
 export interface TransparencyData {
@@ -186,6 +200,7 @@ export interface TransparencyData {
   supporterCount: number;
   eventsCompleted: number;
   activeVolunteers: number;
+  excludesTestTransactions?: boolean;
   resourceAllocation: {
     category: string;
     percentage: number;
@@ -196,15 +211,25 @@ export interface TransparencyData {
 }
 
 export interface CampaignFinanceConfig {
-  office: 'HOUSE_OF_REPRESENTATIVES';
+  office: string;
   constituency: string;
-  expenditureLimitNgn: number | null;
-  individualContributionLimitNgn: number | null;
-  effectiveFrom: string | null;
-  legalAuthority: string | null;
-  reviewedAt: string | null;
-  reviewedBy: string | null;
+  state?: string;
+  expenditureLimitNgn: number;
+  individualContributionLimitNgn: number;
+  minAmountNgn: number;
+  maxAmountNgn: number;
+  supportedCurrencies: string[];
+  statutoryAuthority: string;
+  paymentProvider: 'flutterwave';
+  paymentEnvironment: 'test' | 'production';
+  providerConfigured: boolean;
+  complianceApproved: boolean;
+  dbEnabled: boolean;
   enabled: boolean;
+  liveFundraisingEnabled: boolean;
+  testMode: boolean;
+  publicKey?: string;
+  unavailableReason: string | null;
 }
 
 export type AdminRole =
@@ -218,15 +243,20 @@ export type AdminRole =
   | 'COMMUNICATIONS_MANAGER'
   | 'VIEWER';
 
+export interface AdminUserSession {
+  email: string;
+  fullName: string;
+  roles: AdminRole[];
+}
+
 export interface AuditLogRecord {
   id: string;
   actor: string;
-  role: AdminRole;
+  role: string;
   action: string;
   resource: string;
-  resourceId?: string;
+  resourceId?: string | null;
   timestamp: string;
-  status: 'SUCCESS' | 'FLAGGED' | 'REVOKED';
-  details?: string;
+  status: string;
+  details?: string | null;
 }
-

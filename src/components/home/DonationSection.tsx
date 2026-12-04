@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
-import { ShieldCheck, Info, Check, ArrowRight, Lock } from 'lucide-react';
+import { ShieldCheck, ArrowRight, Lock, AlertTriangle } from 'lucide-react';
 
 export const DonationSection: React.FC = () => {
   const {
     config,
+    campaignFinanceConfig,
     setIsDonationModalOpen,
     setDonationPresetAmount,
     setDonationPrefillData,
     setIsLegalModalOpen,
     setLegalModalTab,
-    notify
+    notify,
   } = useCampaign();
 
   const [selectedAmount, setSelectedAmount] = useState<number>(10000);
@@ -21,7 +22,7 @@ export const DonationSection: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [donorLga, setDonorLga] = useState(config.lgas[0]?.name || '[PRIMARY LGA]');
+  const [donorLga, setDonorLga] = useState(config.lgas[0]?.name || 'Khana Local Government Area');
   const [agreedTerms, setAgreedTerms] = useState(true);
 
   const presetAmounts = [5000, 10000, 25000, 50000, 100000];
@@ -42,14 +43,40 @@ export const DonationSection: React.FC = () => {
 
   const handleContinue = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!campaignFinanceConfig.enabled) {
+      notify(
+        'Fundraising Disabled',
+        campaignFinanceConfig.unavailableReason ||
+          'Campaign fundraising is currently locked pending compliance verification.',
+        'warning'
+      );
+      return;
+    }
+
     if (!agreedTerms) {
       notify('Acceptance Required', 'Please confirm agreement with the campaign contribution terms.', 'warning');
       return;
     }
 
-    const finalAmount = isCustom ? parseInt(customAmount.replace(/[^0-9]/g, ''), 10) || 5000 : selectedAmount;
-    if (finalAmount < 1000) {
-      notify('Minimum Amount', 'Minimum voluntary contribution amount is ₦1,000.', 'warning');
+    const finalAmount = isCustom
+      ? parseInt(customAmount.replace(/[^0-9]/g, ''), 10) || 0
+      : selectedAmount;
+
+    if (finalAmount < campaignFinanceConfig.minAmountNgn) {
+      notify(
+        'Minimum Amount',
+        `Minimum voluntary contribution amount is ₦${campaignFinanceConfig.minAmountNgn.toLocaleString()}.`,
+        'warning'
+      );
+      return;
+    }
+
+    if (finalAmount > campaignFinanceConfig.maxAmountNgn) {
+      notify(
+        'Statutory Limit Exceeded',
+        `Maximum individual contribution is ₦${campaignFinanceConfig.maxAmountNgn.toLocaleString()}.`,
+        'warning'
+      );
       return;
     }
 
@@ -58,6 +85,8 @@ export const DonationSection: React.FC = () => {
       donorName: fullName.trim() || undefined,
       email: email.trim() || undefined,
       phone: phone.trim() || undefined,
+      lga: donorLga,
+      frequency,
     });
     setIsDonationModalOpen(true);
   };
@@ -72,15 +101,12 @@ export const DonationSection: React.FC = () => {
       id="donate-section"
       className="py-16 sm:py-24 bg-stone-900 text-stone-100 border-b border-stone-800 relative overflow-hidden"
     >
-      {/* Background glow effects */}
       <div className="absolute -top-24 right-0 w-[500px] h-[500px] bg-emerald-900/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 left-0 w-96 h-96 bg-amber-900/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          
-          {/* Left: Campaign Support Purpose & Trust Note (5 cols) */}
+          {/* Left: Campaign Support Purpose & Trust Note */}
           <div className="lg:col-span-5 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950 text-emerald-300 text-xs font-semibold uppercase tracking-wider border border-emerald-800">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -92,27 +118,53 @@ export const DonationSection: React.FC = () => {
             </h2>
 
             <p className="text-base text-stone-300 leading-relaxed font-normal">
-              Your support helps us connect with communities, share our vision and build a stronger grassroots campaign. Every contribution powers ward listening townhalls, voter education literature, and citizen mobilization.
+              Your support helps us connect with communities, share our vision and build a stronger grassroots campaign. Every verified contribution powers ward listening townhalls, voter education literature, and citizen mobilization.
             </p>
 
-            {/* Electoral Compliance Notice Box */}
-            <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-800/60 flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
-              <div className="space-y-1">
-                <p className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
-                  Electoral Compliance & Security
-                </p>
-                <p className="text-xs text-stone-300 leading-relaxed">
-                  All campaign contributions strictly adhere to INEC regulations and Nigerian Electoral Act financing thresholds. Contributions are processed through encrypted payment channels.
-                </p>
+            {/* Authoritative Fundraising Status Banner */}
+            {!campaignFinanceConfig.enabled ? (
+              <div className="p-4 rounded-2xl bg-amber-950/50 border border-amber-700/70 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                    Fundraising Gate Locked ({campaignFinanceConfig.paymentEnvironment.toUpperCase()})
+                  </p>
+                  <p className="text-xs text-stone-300 leading-relaxed">
+                    {campaignFinanceConfig.unavailableReason ||
+                      'Live online fundraising is disabled pending regulatory and merchant verification.'}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : campaignFinanceConfig.testMode ? (
+              <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-700/60 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                    Flutterwave Test Mode Active
+                  </p>
+                  <p className="text-xs text-stone-300 leading-relaxed">
+                    Contributions are currently operating in sandbox test mode. No real payments are processed, and test records do not count toward public transparency totals.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-800/60 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
+                    Electoral Compliance & Server Verification
+                  </p>
+                  <p className="text-xs text-stone-300 leading-relaxed">
+                    All campaign contributions adhere strictly to {campaignFinanceConfig.statutoryAuthority} and are independently verified by our backend with Flutterwave.
+                  </p>
+                </div>
+              </div>
+            )}
 
-            {/* Trust Highlights */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3 text-xs text-stone-300">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Secured by Flutterwave • 256-bit Encrypted Electoral Gateway</span>
+                <span>Server-Verified Flutterwave Payment Integrity</span>
               </div>
               <div className="flex items-center gap-3 text-xs text-stone-300">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -122,47 +174,27 @@ export const DonationSection: React.FC = () => {
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Audited Under Nigerian Electoral Act & INEC Rules</span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-stone-300">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Instant Digital Voluntary Contribution Receipt</span>
-              </div>
             </div>
 
-            {/* Legal policy links */}
             <div className="pt-4 border-t border-stone-800 flex flex-wrap gap-4 text-xs text-stone-400">
-              <button
-                type="button"
-                onClick={() => openLegal('terms')}
-                className="hover:text-emerald-400 underline transition"
-              >
+              <button type="button" onClick={() => openLegal('terms')} className="hover:text-emerald-400 underline transition">
                 Donation Terms
               </button>
               <span>•</span>
-              <button
-                type="button"
-                onClick={() => openLegal('privacy')}
-                className="hover:text-emerald-400 underline transition"
-              >
+              <button type="button" onClick={() => openLegal('privacy')} className="hover:text-emerald-400 underline transition">
                 Privacy Policy
               </button>
               <span>•</span>
-              <button
-                type="button"
-                onClick={() => openLegal('finance')}
-                className="hover:text-emerald-400 underline transition"
-              >
+              <button type="button" onClick={() => openLegal('finance')} className="hover:text-emerald-400 underline transition">
                 Campaign Finance Disclosures
               </button>
             </div>
           </div>
 
-          {/* Right: Donation Flow Card (7 cols) */}
+          {/* Right: Donation Flow Card */}
           <div className="lg:col-span-7">
             <div className="p-4 sm:p-8 lg:p-10 rounded-3xl bg-stone-800/90 border border-stone-700/80 shadow-2xl backdrop-blur-md">
-              
               <form onSubmit={handleContinue} className="space-y-6">
-                
-                {/* 1. Frequency Switcher */}
                 <div className="grid grid-cols-2 gap-2 p-1 bg-stone-900 rounded-xl border border-stone-700">
                   <button
                     type="button"
@@ -188,11 +220,10 @@ export const DonationSection: React.FC = () => {
                   </button>
                 </div>
 
-                {/* 2. Amount Selection Buttons */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-stone-300">
+                  <span className="block text-xs font-semibold text-stone-300">
                     Select Contribution Amount (NGN)
-                  </label>
+                  </span>
                   <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                     {presetAmounts.map((amt) => {
                       const isSelected = !isCustom && selectedAmount === amt;
@@ -213,7 +244,6 @@ export const DonationSection: React.FC = () => {
                       );
                     })}
 
-                    {/* Custom Amount Toggle Button */}
                     <button
                       type="button"
                       id="donate-preset-custom"
@@ -228,13 +258,13 @@ export const DonationSection: React.FC = () => {
                     </button>
                   </div>
 
-                  {/* Custom Amount Input field if active */}
                   {isCustom && (
                     <div className="pt-2 animate-in fade-in duration-200">
+                      <label htmlFor="donate-custom-input" className="sr-only">
+                        Custom Contribution Amount
+                      </label>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-3 text-stone-400 font-bold text-sm">
-                          ₦
-                        </span>
+                        <span className="absolute left-3.5 top-3 text-stone-400 font-bold text-sm">₦</span>
                         <input
                           id="donate-custom-input"
                           type="text"
@@ -249,7 +279,6 @@ export const DonationSection: React.FC = () => {
                   )}
                 </div>
 
-                {/* 3. Donor Details Form */}
                 <div className="space-y-3 pt-2 border-t border-stone-700/60">
                   <span className="block text-xs font-semibold text-stone-400 uppercase tracking-wider">
                     Contributor Information
@@ -290,12 +319,11 @@ export const DonationSection: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="donor-phone" className="block text-[11px] font-medium text-stone-300 mb-1">
-                        Phone Number <span className="text-rose-400">*</span>
+                        Phone Number
                       </label>
                       <input
                         id="donor-phone"
                         type="tel"
-                        required
                         placeholder="+234 803 000 0000"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
@@ -324,7 +352,6 @@ export const DonationSection: React.FC = () => {
                   </div>
                 </div>
 
-                {/* 4. Compliance Agreement Checkbox */}
                 <div className="pt-2">
                   <label className="flex items-start gap-2.5 cursor-pointer text-xs text-stone-300 leading-relaxed">
                     <input
@@ -340,27 +367,28 @@ export const DonationSection: React.FC = () => {
                   </label>
                 </div>
 
-                {/* 5. Submit CTA Button */}
                 <div className="pt-2">
                   <button
                     id="donate-continue-btn"
                     type="submit"
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-6 rounded-xl transition shadow-lg hover:shadow-emerald-900/50 flex items-center justify-center gap-2 text-sm active:scale-95 border border-emerald-400/30"
+                    disabled={!campaignFinanceConfig.enabled}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 px-6 rounded-xl transition shadow-lg hover:shadow-emerald-900/50 flex items-center justify-center gap-2 text-sm active:scale-95 border border-emerald-400/30"
                   >
-                    <span>PROCEED TO SECURE CONTRIBUTION</span>
+                    <span>
+                      {campaignFinanceConfig.enabled
+                        ? 'PROCEED TO SECURE CONTRIBUTION'
+                        : 'FUNDRAISING CURRENTLY DISABLED'}
+                    </span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <p className="text-center text-[11px] text-stone-400 mt-2 flex items-center justify-center gap-1.5">
                     <Lock className="w-3 h-3 text-emerald-400 inline" />
-                    <span>Secured by Flutterwave • 256-bit SSL Encrypted • Cards, Bank Transfer & USSD</span>
+                    <span>Secured by Flutterwave • Server-Verified Transactions</span>
                   </p>
                 </div>
-
               </form>
-
             </div>
           </div>
-
         </div>
       </div>
     </section>

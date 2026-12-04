@@ -37,13 +37,23 @@ export const CandidateConfigModal: React.FC = () => {
     });
   }, [config]);
 
+  const [isSaving, setIsSaving] = useState(false);
+
   if (!isConfigModalOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateCandidateConfig(formData);
-    notify('Parameters Saved', 'Campaign parameters updated live across all sections.', 'success');
-    setIsConfigModalOpen(false);
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      await updateCandidateConfig(formData);
+      notify('Parameters Saved', 'Campaign parameters saved to database.', 'success');
+      setIsConfigModalOpen(false);
+    } catch (err: any) {
+      notify('Save Failed', err?.message || 'Unable to save campaign settings.', 'warning');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (

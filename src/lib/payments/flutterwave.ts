@@ -1,13 +1,13 @@
 /**
- * Flutterwave Payment Gateway Client Integration
- * Official Inline Checkout (v3.js) for Campaign Voluntary Contributions
+ * Flutterwave Payment Gateway Client Integration (v3.js)
+ * Checkout parameters and references MUST come from POST /api/donations/initialize,
+ * and verification MUST be completed server-side via POST /api/donations/verify.
  */
 
 declare global {
   interface Window {
     FlutterwaveCheckout?: (config: FlutterwaveConfig) => void;
   }
-  const __FLUTTERWAVE_PUBLIC_KEY__: string;
 }
 
 export interface FlutterwaveConfig {
@@ -27,11 +27,11 @@ export interface FlutterwaveConfig {
     description: string;
     logo?: string;
   };
-  callback: (response: FlutterwaveSuccessData) => void;
+  callback: (response: FlutterwaveCallbackData) => void;
   onclose: (incomplete?: boolean) => void;
 }
 
-export interface FlutterwaveSuccessData {
+export interface FlutterwaveCallbackData {
   amount: number;
   currency: string;
   customer: {
@@ -46,53 +46,18 @@ export interface FlutterwaveSuccessData {
 }
 
 export interface FlutterwavePaymentOptions {
+  publicKey: string;
+  txRef: string;
   amount: number;
+  currency: string;
   donorName: string;
   email: string;
   phone?: string;
   candidateName?: string;
   logoUrl?: string;
-  txRef?: string;
   paymentMethod?: 'card' | 'transfer' | 'ussd' | 'all';
 }
 
-/**
- * Dynamically resolves the Flutterwave Public Key from build define, env, or server endpoint
- */
-export async function getFlutterwavePublicKey(): Promise<string> {
-  // 1. Build-time Vite define
-  if (typeof __FLUTTERWAVE_PUBLIC_KEY__ !== 'undefined' && __FLUTTERWAVE_PUBLIC_KEY__) {
-    return __FLUTTERWAVE_PUBLIC_KEY__;
-  }
-
-  // 2. Client-side Vite environment variable
-  const metaEnv = (import.meta as any).env;
-  if (metaEnv?.VITE_FLUTTERWAVE_PUBLIC_KEY) {
-    return metaEnv.VITE_FLUTTERWAVE_PUBLIC_KEY;
-  }
-  if (metaEnv?.VITE_PAYMENT_PUBLIC_KEY) {
-    return metaEnv.VITE_PAYMENT_PUBLIC_KEY;
-  }
-
-  // 3. Fallback fetch from Express backend endpoint
-  try {
-    const res = await fetch('/api/payments/config');
-    if (res.ok) {
-      const data = await res.json();
-      if (data.publicKey) {
-        return data.publicKey;
-      }
-    }
-  } catch (err) {
-    console.warn('Unable to query /api/payments/config:', err);
-  }
-
-  return '';
-}
-
-/**
- * Ensures Flutterwave v3.js script is loaded and ready
- */
 export function loadFlutterwaveScript(): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window !== 'undefined' && typeof window.FlutterwaveCheckout === 'function') {
@@ -105,7 +70,9 @@ export function loadFlutterwaveScript(): Promise<boolean> {
       return;
     }
 
-    const existingScript = document.querySelector('script[src="https://checkout.flutterwave.com/v3.js"]');
+    const existingScript = document.querySelector(
+      'script[src="https://checkout.flutterwave.com/v3.js"]'
+    );
     if (existingScript) {
       if (typeof window.FlutterwaveCheckout === 'function') {
         resolve(true);
@@ -126,26 +93,31 @@ export function loadFlutterwaveScript(): Promise<boolean> {
 }
 
 /**
- * Launches the authentic Flutterwave checkout modal
+ * Launches Flutterwave Inline Checkout using server-issued publicKey and txRef.
+ * Returning from this promise only yields the provider callback reference, which
+ * MUST subsequently be verified by POST /api/donations/verify on the backend.
  */
-export async function initiateFlutterwavePayment(
+export async function launchFlutterwaveCheckout(
   options: FlutterwavePaymentOptions
-): Promise<FlutterwaveSuccessData> {
+): Promise<FlutterwaveCallbackData> {
+  if (!options.publicKey || !options.txRef) {
+    throw new Error('Server payment initialization details are missing.');
+  }
+
   const isLoaded = await loadFlutterwaveScript();
   if (!isLoaded || typeof window.FlutterwaveCheckout !== 'function') {
-    throw new Error('Flutterwave payment library could not be loaded. Please check your internet connection.');
+    throw new Error(
+      'Flutterwave checkout library could not be loaded. Please check your internet connection.'
+    );
   }
 
-  const publicKey = await getFlutterwavePublicKey();
-  if (!publicKey) {
-    throw new Error('Flutterwave public key is not configured. Please ensure PAYMENT_PUBLIC_KEY is set in .env.local');
-  }
-
-  const txRef = options.txRef || `TX-BDB-FLW-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const candidate = options.candidateName || 'Engr. Buradum Baribefe Daniel';
-  const logo = options.logoUrl || (typeof window !== 'undefined' ? `${window.location.origin}/assets/images/official-poster.png` : undefined);
+  const logo =
+    options.logoUrl ||
+    (typeof window !== 'undefined'
+      ? `${window.location.origin}/assets/images/official-poster.png`
+      : undefined);
 
-  // Map requested payment method into Flutterwave options
   let paymentOptions = 'card,banktransfer,ussd';
   if (options.paymentMethod === 'card') {
     paymentOptions = 'card';
@@ -156,12 +128,13 @@ export async function initiateFlutterwavePayment(
   }
 
   return new Promise((resolve, reject) => {
+    let settled = false;
     try {
       window.FlutterwaveCheckout!({
-        public_key: publicKey,
-        tx_ref: txRef,
+        public_key: options.publicKey,
+        tx_ref: options.txRef,
         amount: options.amount,
-        currency: 'NGN',
+        currency: options.currency || 'NGN',
         payment_options: paymentOptions,
         customer: {
           email: options.email,
@@ -177,23 +150,30 @@ export async function initiateFlutterwavePayment(
           constituency: 'Khana/Gokana Federal Constituency',
           state: 'Rivers State',
           election_year: '2027',
-          compliance: 'Electoral Act 2022'
+          compliance: 'Electoral Act 2022',
         },
-        callback: (response: FlutterwaveSuccessData) => {
-          if (response.status === 'successful' || response.status === 'completed') {
-            resolve(response);
-          } else {
-            reject(new Error(`Transaction ended with status: ${response.status}`));
-          }
+        callback: (response: FlutterwaveCallbackData) => {
+          settled = true;
+          resolve(response);
         },
         onclose: (incomplete?: boolean) => {
-          if (incomplete) {
-            reject(new Error('Payment was cancelled by user.'));
+          if (!settled) {
+            settled = true;
+            reject(
+              new Error(
+                incomplete
+                  ? 'Payment was cancelled before completion.'
+                  : 'Checkout window closed.'
+              )
+            );
           }
         },
       });
     } catch (err) {
-      reject(err);
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
     }
   });
 }

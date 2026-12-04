@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
-import { NEWS_ARTICLES } from '../../config/campaignConfig';
-import { NewsArticle } from '../../types';
 import { FileText, Calendar, Clock, ArrowRight } from 'lucide-react';
 import { CollapsibleSection } from '../common/CollapsibleSection';
 
 export const NewsSection: React.FC = () => {
-  const { setSelectedArticle } = useCampaign();
+  const { articles, setSelectedArticle } = useCampaign();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const categories = ['all', 'Campaign', 'Community', 'Policy', 'Updates'];
 
   const filteredArticles = selectedCategory === 'all'
-    ? NEWS_ARTICLES
-    : NEWS_ARTICLES.filter(a => a.category === selectedCategory);
+    ? articles
+    : articles.filter(a => a.category === selectedCategory);
 
   return (
     <section

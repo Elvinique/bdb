@@ -1,39 +1,51 @@
 import React, { useState } from 'react';
 import { useCampaign } from '../../context/CampaignContext';
-import {
-  MapPin,
-  Phone,
-  Mail,
-  Send,
-  CheckCircle2,
-  Share2,
-  Clock
-} from 'lucide-react';
+import { ApiError } from '../../lib/api/client';
+import { MapPin, Phone, Mail, Send, CheckCircle2, Clock, AlertCircle, Loader2 } from 'lucide-react';
 
 export const ContactSection: React.FC = () => {
-  const { config, notify } = useCampaign();
+  const { config, submitContactMessage } = useCampaign();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [referenceCode, setReferenceCode] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !message) return;
+    if (isSubmitting) return;
+    setErrorMsg('');
 
-    setSubmitted(true);
-    notify(
-      'Message Received',
-      `Thank you, ${name}. Your message has been routed to the campaign liaison office.`,
-      'success'
-    );
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      setErrorMsg('Please provide your name, email address, and message.');
+      return;
+    }
 
-    setName('');
-    setEmail('');
-    setPhone('');
-    setMessage('');
+    setIsSubmitting(true);
+    try {
+      const refCode = await submitContactMessage({
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim() || undefined,
+        message: message.trim(),
+      });
+      setReferenceCode(refCode);
+      setName('');
+      setEmail('');
+      setPhone('');
+      setMessage('');
+    } catch (err: any) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err?.message || 'Unable to deliver message right now. Please try again.';
+      setErrorMsg(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -42,10 +54,8 @@ export const ContactSection: React.FC = () => {
       className="py-16 sm:py-24 bg-white text-stone-900 border-b border-stone-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          
-          {/* Left: Campaign Office Info (5 cols) */}
+          {/* Left: Campaign Office Info */}
           <div className="lg:col-span-5 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold uppercase tracking-wider border border-emerald-200">
               <Mail className="w-3.5 h-3.5 text-emerald-600" />
@@ -66,12 +76,8 @@ export const ContactSection: React.FC = () => {
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">
-                    Campaign Headquarters
-                  </h4>
-                  <p className="text-sm font-semibold text-stone-900 mt-0.5">
-                    {config.headquartersAddress}
-                  </p>
+                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">Campaign Headquarters</h4>
+                  <p className="text-sm font-semibold text-stone-900 mt-0.5">{config.headquartersAddress}</p>
                 </div>
               </div>
 
@@ -80,12 +86,8 @@ export const ContactSection: React.FC = () => {
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">
-                    Official Campaign Phone
-                  </h4>
-                  <p className="text-sm font-semibold text-stone-900 mt-0.5">
-                    {config.campaignPhone}
-                  </p>
+                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">Official Campaign Phone</h4>
+                  <p className="text-sm font-semibold text-stone-900 mt-0.5">{config.campaignPhone}</p>
                 </div>
               </div>
 
@@ -94,12 +96,8 @@ export const ContactSection: React.FC = () => {
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">
-                    Official Campaign Email
-                  </h4>
-                  <p className="text-sm font-semibold text-stone-900 mt-0.5">
-                    {config.campaignEmail}
-                  </p>
+                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">Official Campaign Email</h4>
+                  <p className="text-sm font-semibold text-stone-900 mt-0.5">{config.campaignEmail}</p>
                 </div>
               </div>
 
@@ -108,85 +106,40 @@ export const ContactSection: React.FC = () => {
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">
-                    Office Hours
-                  </h4>
-                  <p className="text-sm font-semibold text-stone-900 mt-0.5">
-                    Monday – Saturday: 9:00 AM – 6:00 PM WAT
-                  </p>
+                  <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider">Office Hours</h4>
+                  <p className="text-sm font-semibold text-stone-900 mt-0.5">Monday – Saturday: 9:00 AM – 6:00 PM WAT</p>
                 </div>
               </div>
             </div>
 
-            {/* Social Media Links */}
             <div className="pt-4 border-t border-stone-200">
-              <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-3">
-                Official Digital Channels
-              </h4>
+              <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-3">Official Digital Channels</h4>
               <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                <a
-                  href={config.socialLinks.facebook}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200"
-                >
-                  Facebook
-                </a>
-                <a
-                  href={config.socialLinks.twitter}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200"
-                >
-                  X (Twitter)
-                </a>
-                <a
-                  href={config.socialLinks.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200"
-                >
-                  Instagram
-                </a>
-                <a
-                  href={config.socialLinks.youtube}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200"
-                >
-                  YouTube
-                </a>
-                <a
-                  href={config.socialLinks.tiktok}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200"
-                >
-                  TikTok
-                </a>
+                <a href={config.socialLinks.facebook} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200">Facebook</a>
+                <a href={config.socialLinks.twitter} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200">X (Twitter)</a>
+                <a href={config.socialLinks.instagram} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200">Instagram</a>
+                <a href={config.socialLinks.youtube} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200">YouTube</a>
+                <a href={config.socialLinks.tiktok} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-800 transition border border-stone-200">TikTok</a>
               </div>
             </div>
           </div>
 
-          {/* Right: Contact Form (7 cols) */}
+          {/* Right: Contact Form */}
           <div className="lg:col-span-7">
             <div className="p-6 sm:p-10 rounded-3xl bg-stone-50 border border-stone-200 shadow-sm">
-              <h3 className="text-xl font-bold text-stone-900 mb-1">
-                Send a Direct Message
-              </h3>
-              <p className="text-xs text-stone-500 mb-6">
-                Our secretariat typically replies within 24 to 48 hours.
-              </p>
+              <h3 className="text-xl font-bold text-stone-900 mb-1">Send a Direct Message</h3>
+              <p className="text-xs text-stone-500 mb-6">Our secretariat typically replies within 24 to 48 hours.</p>
 
-              {submitted ? (
+              {referenceCode ? (
                 <div className="p-6 rounded-2xl bg-emerald-900 text-white text-center space-y-3 animate-in fade-in">
                   <CheckCircle2 className="w-10 h-10 text-emerald-300 mx-auto" />
-                  <h4 className="text-lg font-bold">Message Delivered</h4>
+                  <h4 className="text-lg font-bold">Message Saved & Delivered</h4>
                   <p className="text-xs text-emerald-100 max-w-sm mx-auto">
-                    Thank you for reaching out. A campaign representative will follow up via email or phone.
+                    Thank you for reaching out. Reference code: <strong>{referenceCode}</strong>.
                   </p>
                   <button
-                    onClick={() => setSubmitted(false)}
+                    type="button"
+                    onClick={() => setReferenceCode(null)}
                     className="mt-2 text-xs font-bold underline text-emerald-200 hover:text-white"
                   >
                     Send another message
@@ -202,6 +155,7 @@ export const ContactSection: React.FC = () => {
                       id="contact-name"
                       type="text"
                       required
+                      disabled={isSubmitting}
                       placeholder="e.g. Chief / Mrs. / Mr. ..."
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -218,6 +172,7 @@ export const ContactSection: React.FC = () => {
                         id="contact-email"
                         type="email"
                         required
+                        disabled={isSubmitting}
                         placeholder="you@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -232,6 +187,7 @@ export const ContactSection: React.FC = () => {
                       <input
                         id="contact-phone"
                         type="tel"
+                        disabled={isSubmitting}
                         placeholder="+234 ..."
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
@@ -248,6 +204,8 @@ export const ContactSection: React.FC = () => {
                       id="contact-msg"
                       rows={5}
                       required
+                      minLength={10}
+                      disabled={isSubmitting}
                       placeholder="How can our campaign collaborate with or assist your community?"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
@@ -255,20 +213,38 @@ export const ContactSection: React.FC = () => {
                     />
                   </div>
 
+                  {errorMsg && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                      <span>{errorMsg}</span>
+                    </div>
+                  )}
+
                   <button
                     id="contact-send-btn"
                     type="submit"
-                    className="w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-3.5 px-6 rounded-xl transition shadow flex items-center justify-center gap-2 text-sm"
+                    disabled={isSubmitting}
+                    className="w-full bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white font-bold py-3.5 px-6 rounded-xl transition shadow flex items-center justify-center gap-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
-                    <Send className="w-4 h-4 text-emerald-400" />
-                    <span>SEND MESSAGE</span>
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+                        <span>DELIVERING MESSAGE...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4 text-emerald-400" />
+                        <span>SEND MESSAGE</span>
+                      </>
+                    )}
                   </button>
                 </form>
               )}
-
             </div>
           </div>
-
         </div>
       </div>
     </section>
